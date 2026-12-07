@@ -1,0 +1,6 @@
+{
+  "name": "سامانه هوشمند رهگیری واردات خودرو",
+  "description": "سامانه جامع مدیریت و رهگیری لحظه‌ای واردات خودرو از دبی به ایران با خط زمانی ۶ مرحله‌ای، کنترل وضعیت گمرکی و پنل مدیریت",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,198 @@
+<!DOCTYPE html><html lang="fa" dir="rtl" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>مدیریت سفارشات — سامانه هوشمند رهگیری واردات خودرو</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="8466816c19fb2a62===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#C9A34E',
+        'accent-light': '#E8D5A8',
+        'cta': '#FFFFFF',
+        'on-cta': '#0E0E11',
+        'success': '#4ADE80',
+        'on-success': '#052E16',
+        'warning': '#FBBF24',
+        'on-warning': '#422006',
+        'danger': '#EF4444',
+        'on-danger': '#1C1C1C',
+        'light-primary': '#785A06',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#C9A34E',
+        'light-on-primary-container': '#4F3A00',
+        'light-secondary': '#6D5C3A',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#F7E0B4',
+        'light-on-secondary-container': '#73623F',
+        'light-background': '#FAFAF8',
+        'light-on-background': '#1B1B1E',
+        'light-surface': '#FAFAF8',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F6F2F7',
+        'light-surface-container': '#F0EDF1',
+        'light-surface-container-high': '#EAE7EB',
+        'light-on-surface': '#1B1B1E',
+        'light-on-surface-variant': '#4E4638',
+        'light-outline': '#7F7666',
+        'light-outline-variant': '#D1C5B2',
+        'dark-primary': '#EAC169',
+        'dark-on-primary': '#3F2E00',
+        'dark-primary-container': '#C9A34E',
+        'dark-on-primary-container': '#4F3A00',
+        'dark-secondary': '#DAC49A',
+        'dark-on-secondary': '#3C2F10',
+        'dark-secondary-container': '#544524',
+        'dark-on-secondary-container': '#C8B38A',
+        'dark-background': '#0E0E11',
+        'dark-on-background': '#F5F5F0',
+        'dark-surface': '#131316',
+        'dark-surface-container-lowest': '#0E0E11',
+        'dark-surface-container-low': '#1B1B1E',
+        'dark-surface-container': '#1F1F22',
+        'dark-surface-container-high': '#2A2A2D',
+        'dark-on-surface': '#F5F5F0',
+        'dark-on-surface-variant': '#A1A1AA',
+        'dark-outline': '#71717A',
+        'dark-outline-variant': '#2E2E34',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Vazirmatn"', 'sans-serif'],
+        'headline': ['"Vazirmatn"', 'sans-serif'],
+        'title': ['"Vazirmatn"', 'sans-serif'],
+        'body': ['"Vazirmatn"', 'sans-serif'],
+        'label': ['"Vazirmatn"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '0px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '250ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.4, 0, 0.2, 1)',
+        'surface-enter': 'cubic-bezier(0.4, 0, 0.2, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-dark-background text-dark-on-background font-body antialiased">
+  <div class="min-h-screen w-full max-w-md mx-auto bg-dark-background flex flex-col justify-between pb-24">
+    <header class="flex items-center justify-between px-page-margin pt-gutter-xl pb-gutter-md">
+      <div class="flex flex-col">
+        <span class="font-label text-label-sm text-dark-primary" data-design-text-token="label-sm">پنل مدیریت</span>
+        <h1 class="font-headline text-title-lg text-dark-on-surface" data-design-text-token="title-lg">مدیریت سفارشات</h1>
+      </div>
+      <a href="../admin-order-new/AdminOrderNew.html" class="inline-flex items-center gap-gutter-xs rounded-full bg-cta text-on-cta px-gutter-lg py-gutter-sm font-label text-label-sm">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+        <span data-design-text-token="label-sm">سفارش جدید</span>
+      </a>
+    </header>
+
+    <main class="px-page-margin flex flex-col gap-gutter-lg flex-1">
+      <div class="relative flex items-center">
+        <span class="material-symbols-outlined absolute right-3 text-dark-on-surface-variant text-title-md" aria-hidden="true">search</span>
+        <input type="search" placeholder="جستجو بر اساس کد سفارش، مشتری یا VIN..." class="w-full rounded-full bg-dark-surface-container-low border border-dark-outline-variant pr-10 pl-gutter-lg py-gutter-sm font-body text-body-md text-dark-on-surface placeholder:text-dark-on-surface-variant focus:border-accent focus:ring-1 focus:ring-accent focus-visible:ring-2 focus-visible:ring-accent focus:outline-none">
+      </div>
+
+      <section class="flex flex-col gap-gutter-md">
+        <a href="../admin-order-detail/AdminOrderDetail.html" class="rounded-lg bg-dark-surface-container-low border border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-sm hover:border-accent transition-colors duration-state-change">
+          <div class="flex items-center justify-between">
+            <span class="font-title text-title-md text-dark-on-surface tabular-nums" data-design-text-token="title-md">ORD-1403-0042</span>
+            <span class="px-gutter-md py-gutter-xs rounded-full bg-dark-surface-container-high border border-dark-outline-variant text-dark-primary font-label text-label-sm" data-design-text-token="label-sm">مرحله ۴ از ۶</span>
+          </div>
+          <span class="font-body text-body-md text-dark-on-surface" data-design-text-token="body-md">علی محمدی • تویوتا لندکروزر ۲۰۲۴</span>
+          <div class="flex items-center justify-between text-label-sm font-label text-dark-on-surface-variant tabular-nums">
+            <span>VIN: JTMHV05J123456789</span>
+            <span>۱۴۰۳/۰۹/۱۵</span>
+          </div>
+        </a>
+
+        <a href="../admin-order-detail/AdminOrderDetail.html" class="rounded-lg bg-dark-surface-container-low border border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-sm hover:border-accent transition-colors duration-state-change">
+          <div class="flex items-center justify-between">
+            <span class="font-title text-title-md text-dark-on-surface tabular-nums" data-design-text-token="title-md">ORD-1403-0038</span>
+            <span class="px-gutter-md py-gutter-xs rounded-full bg-dark-surface-container-high border border-dark-outline-variant text-dark-primary font-label text-label-sm" data-design-text-token="label-sm">مرحله ۵ از ۶</span>
+          </div>
+          <span class="font-body text-body-md text-dark-on-surface" data-design-text-token="body-md">لکسوس LX600 — مشکی</span>
+          <div class="flex items-center justify-between text-label-sm font-label text-dark-on-surface-variant tabular-nums">
+            <span>حمل داخلی</span>
+            <span>۱۴۰۳/۰۹/۱۲</span>
+          </div>
+        </a>
+
+        <a href="../admin-order-detail/AdminOrderDetail.html" class="rounded-lg bg-dark-surface-container-low border border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-sm hover:border-accent transition-colors duration-state-change">
+          <div class="flex items-center justify-between">
+            <span class="font-title text-title-md text-dark-on-surface tabular-nums" data-design-text-token="title-md">ORD-1403-0035</span>
+            <span class="px-gutter-md py-gutter-xs rounded-full bg-success text-on-success font-label text-label-sm" data-design-text-token="label-sm">تحویل شده</span>
+          </div>
+          <span class="font-body text-body-md text-dark-on-surface" data-design-text-token="body-md">بنز GLE — مرحله ۶</span>
+          <div class="flex items-center justify-between text-label-sm font-label text-dark-on-surface-variant tabular-nums">
+            <span>تحویل نهایی</span>
+            <span>۱۴۰۳/۰۹/۱۰</span>
+          </div>
+        </a>
+      </section>
+
+    </main>
+
+    <nav aria-label="ناوبری مدیریت" class="fixed bottom-4 inset-x-0 z-30 flex justify-center px-page-margin pointer-events-none">
+      <div class="pointer-events-auto flex items-center gap-gutter-sm p-gutter-xs rounded-full bg-dark-surface-container border border-dark-outline-variant">
+        <a href="../admin-dashboard/AdminDashboard.html" aria-label="داشبورد" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-dark-surface-container-high text-dark-on-surface-variant">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">dashboard</span>
+        </a>
+        <a href="AdminOrders.html" aria-current="page" class="inline-flex items-center gap-gutter-xs rounded-full bg-cta text-on-cta px-gutter-lg py-gutter-sm font-label text-label-sm">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">list_alt</span>
+          <span data-design-text-token="label-sm">سفارشات</span>
+        </a>
+        <a href="../admin-shipments/AdminShipments.html" aria-label="محموله‌ها" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-dark-surface-container-high text-dark-on-surface-variant">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">local_shipping</span>
+        </a>
+        <a href="../admin-settings/AdminSettings.html" aria-label="تنظیمات" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-dark-surface-container-high text-dark-on-surface-variant">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">settings</span>
+        </a>
+      </div>
+    </nav>
+  </div>
+
+
+</body></html>

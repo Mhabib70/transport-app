@@ -1,0 +1,242 @@
+import React, { useEffect, useState } from 'react';
+import { MaterialIcon } from '../components/MaterialIcon';
+import { PageHeader } from '../components/PageHeader';
+import { useApp } from '../context/AppContext';
+import { toPersianDigits } from '../utils/persian';
+
+type SettingsTab = 'notifications' | 'bale' | 'sms' | 'epl';
+
+const TEMPLATE_TOKENS = [
+  { token: '{order_code}', label: 'کد سفارش' },
+  { token: '{stage_name}', label: 'نام مرحله' },
+];
+
+export function AdminSettingsScreen() {
+  const { settings, updateSettings, isMutating, staffRole } = useApp();
+  const [activeTab, setActiveTab] = useState<SettingsTab>('notifications');
+
+  const [customsTemplate, setCustomsTemplate] = useState(settings.customsTemplate);
+  const [baleTemplate, setBaleTemplate] = useState(settings.baleTemplate);
+  const [smsTemplate, setSmsTemplate] = useState(settings.smsTemplate);
+  const [eplAutoSync, setEplAutoSync] = useState(settings.eplAutoSync);
+
+  useEffect(() => {
+    setCustomsTemplate(settings.customsTemplate);
+    setBaleTemplate(settings.baleTemplate);
+    setSmsTemplate(settings.smsTemplate);
+    setEplAutoSync(settings.eplAutoSync);
+  }, [settings]);
+
+  const isSuperAdmin = staffRole === 'admin';
+
+  const tabs: { id: SettingsTab; label: string }[] = [
+    { id: 'notifications', label: 'اعلان‌ها' },
+    { id: 'bale', label: 'ربات بله' },
+    { id: 'sms', label: 'پیامک' },
+    { id: 'epl', label: 'گمرک EPL' },
+  ];
+
+  const appendTemplateToken = (token: string) => {
+    if (!isSuperAdmin) return;
+    if (activeTab === 'notifications') {
+      setCustomsTemplate((prev) => (prev.endsWith(' ') || prev === '' ? `${prev}${token}` : `${prev} ${token}`));
+    } else if (activeTab === 'bale') {
+      setBaleTemplate((prev) => (prev.endsWith(' ') || prev === '' ? `${prev}${token}` : `${prev} ${token}`));
+    } else if (activeTab === 'sms') {
+      setSmsTemplate((prev) => (prev.endsWith(' ') || prev === '' ? `${prev}${token}` : `${prev} ${token}`));
+    }
+  };
+
+  const handleSave = () => {
+    updateSettings({
+      customsTemplate,
+      baleTemplate,
+      smsTemplate,
+      eplAutoSync,
+    });
+  };
+
+  return (
+    <div className="min-h-screen w-full bg-canvas flex flex-col justify-between pb-24 lg:pb-10">
+      <PageHeader
+        title="تنظیمات سامانه"
+        kicker="پنل مدیریت عملیات"
+        showThemeToggle
+      />
+
+      <main className="px-page-margin lg:px-0 flex flex-col gap-gutter-lg flex-1">
+        {!isSuperAdmin && (
+          <div
+            role="status"
+            className="rounded-lg bg-warning/10 border border-warning/30 px-gutter-lg py-gutter-md flex items-center gap-gutter-sm text-warning"
+          >
+            <MaterialIcon name="lock" className="text-title-md shrink-0" />
+            <span className="font-body text-body-md">
+              شما در حالت مشاهده فقط هستید. تغییر قالب‌های اطلاع‌رسانی و همگام‌سازی گمرک تنها برای مدیر ارشد مجاز است.
+            </span>
+          </div>
+        )}
+
+        {/* Tabs */}
+        <div className="flex items-center gap-gutter-xs overflow-x-auto pb-gutter-xs">
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setActiveTab(t.id)}
+              className={`rounded-full px-gutter-md lg:px-gutter-lg py-gutter-xs font-label text-label-sm shrink-0 whitespace-nowrap transition-colors ${
+                activeTab === t.id
+                  ? 'bg-cta text-on-cta'
+                  : 'bg-surface-card border border-line text-ink-muted hover:border-accent'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+          <section className="lg:col-span-7 rounded-lg bg-surface-card border border-line card-elevated p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-md">
+            <h2 className="font-title text-title-md text-ink">
+              {activeTab === 'notifications' && 'قالب اعلان مرحله ترخیص گمرکی'}
+              {activeTab === 'bale' && 'تنظیمات ربات پیام‌رسان بله'}
+              {activeTab === 'sms' && 'قالب ارسال پیامک خودکار'}
+              {activeTab === 'epl' && 'همگام‌سازی سامانه گمرک EPL'}
+            </h2>
+
+            {activeTab === 'notifications' && (
+              <label className="flex flex-col gap-gutter-xs">
+                <span className="font-label text-label-sm text-ink-muted">
+                  متن اعلان مرحله ترخیص گمرکی
+                </span>
+                <textarea
+                  rows={4}
+                  readOnly={!isSuperAdmin}
+                  value={customsTemplate}
+                  onChange={(e) => setCustomsTemplate(e.target.value)}
+                  className="w-full rounded-md bg-surface-subtle border border-line px-gutter-lg py-gutter-sm font-body text-body-md text-ink focus:border-accent focus:outline-none read-only:opacity-75"
+                />
+              </label>
+            )}
+
+            {activeTab === 'bale' && (
+              <label className="flex flex-col gap-gutter-xs">
+                <span className="font-label text-label-sm text-ink-muted">
+                  قالب پیام ربات بله هنگام تغییر مرحله
+                </span>
+                <textarea
+                  rows={4}
+                  readOnly={!isSuperAdmin}
+                  value={baleTemplate}
+                  onChange={(e) => setBaleTemplate(e.target.value)}
+                  className="w-full rounded-md bg-surface-subtle border border-line px-gutter-lg py-gutter-sm font-body text-body-md text-ink focus:border-accent focus:outline-none read-only:opacity-75"
+                />
+              </label>
+            )}
+
+            {activeTab === 'sms' && (
+              <label className="flex flex-col gap-gutter-xs">
+                <span className="font-label text-label-sm text-ink-muted">
+                  متن پیامک سرشماره اختصاصی
+                </span>
+                <textarea
+                  rows={4}
+                  readOnly={!isSuperAdmin}
+                  value={smsTemplate}
+                  onChange={(e) => setSmsTemplate(e.target.value)}
+                  className="w-full rounded-md bg-surface-subtle border border-line px-gutter-lg py-gutter-sm font-body text-body-md text-ink focus:border-accent focus:outline-none read-only:opacity-75"
+                />
+              </label>
+            )}
+
+            {activeTab !== 'epl' && (
+              <div className="flex flex-wrap items-center gap-gutter-xs">
+                <span className="font-label text-label-sm text-ink-muted ml-gutter-xs">
+                  افزودن متغیر به متن:
+                </span>
+                {TEMPLATE_TOKENS.map((item) => (
+                  <button
+                    key={item.token}
+                    type="button"
+                    disabled={!isSuperAdmin}
+                    onClick={() => appendTemplateToken(item.token)}
+                    className="inline-flex items-center gap-gutter-xs rounded-full bg-surface-subtle border border-line px-gutter-md py-gutter-xs font-label text-label-sm text-ink hover:border-accent transition-colors disabled:opacity-50"
+                  >
+                    <span className="bidi-ltr text-brand">{item.token}</span>
+                    <span className="text-ink-muted">({item.label})</span>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {activeTab === 'epl' && (
+              <div className="flex items-center justify-between gap-gutter-md py-gutter-sm">
+                <div className="flex flex-col gap-gutter-xs">
+                  <span className="font-body text-body-md text-ink">
+                    دریافت خودکار وضعیت کوتاژ از <span className="bidi-ltr">EPL</span>
+                  </span>
+                  <span className="font-label text-label-sm text-ink-muted">
+                    بروزرسانی وضعیت سبز، زرد و قرمز گمرکی هر ۳۰ دقیقه
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  disabled={!isSuperAdmin}
+                  onClick={() => setEplAutoSync((v) => !v)}
+                  className={`px-gutter-md py-gutter-xs rounded-full font-label text-label-sm shrink-0 transition-colors disabled:opacity-60 ${
+                    eplAutoSync
+                      ? 'bg-success text-on-success'
+                      : 'bg-surface-elevated border border-line text-ink-muted'
+                  }`}
+                >
+                  {eplAutoSync ? 'فعال' : 'غیرفعال'}
+                </button>
+              </div>
+            )}
+
+            <button
+              type="button"
+              disabled={isMutating || !isSuperAdmin}
+              onClick={handleSave}
+              className="w-full rounded-full bg-cta text-on-cta py-gutter-md px-gutter-xl font-label text-label-lg hover:opacity-90 transition-opacity disabled:opacity-60"
+            >
+              <span>
+                {!isSuperAdmin
+                  ? 'ویرایش تنظیمات مخصوص مدیر ارشد است'
+                  : isMutating
+                    ? 'در حال ذخیره...'
+                    : 'ذخیره تنظیمات'}
+              </span>
+            </button>
+          </section>
+
+          {/* Integration Status Card */}
+          <section className="lg:col-span-5 rounded-lg bg-surface-card border border-line card-elevated p-gutter-lg flex flex-col gap-gutter-sm">
+            <h2 className="font-title text-title-md text-ink">وضعیت سرویس‌های متصل</h2>
+            <div className="flex items-center justify-between py-gutter-sm border-b border-line">
+              <span className="font-body text-body-md text-ink">ربات اطلاع‌رسانی بله</span>
+              <span className="inline-flex items-center gap-gutter-xs font-label text-label-sm text-success">
+                <MaterialIcon name="check_circle" className="text-body-md" />
+                متصل
+              </span>
+            </div>
+            <div className="flex items-center justify-between py-gutter-sm border-b border-line">
+              <span className="font-body text-body-md text-ink">پنل پیامک (خط اختصاصی)</span>
+              <span className="font-label text-label-sm text-brand tabular-nums">
+                فعال · {toPersianDigits(settings.smsCountSent.toLocaleString())} پیامک
+              </span>
+            </div>
+            <div className="flex items-center justify-between py-gutter-sm">
+              <span className="font-body text-body-md text-ink">
+                پورتال گمرک <span className="bidi-ltr">EPL</span>
+              </span>
+              <span className="font-label text-label-sm text-ink-muted">
+                {eplAutoSync ? 'همگام‌سازی خودکار' : 'دستی'}
+              </span>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  );
+}

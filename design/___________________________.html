@@ -1,0 +1,324 @@
+<!DOCTYPE html><html lang="fa" dir="rtl" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>پیگیری سفارش — سامانه هوشمند رهگیری واردات خودرو</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="8466816c19fb2a62===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#C9A34E',
+        'accent-light': '#E8D5A8',
+        'cta': '#FFFFFF',
+        'on-cta': '#0E0E11',
+        'success': '#4ADE80',
+        'on-success': '#052E16',
+        'warning': '#FBBF24',
+        'on-warning': '#422006',
+        'danger': '#EF4444',
+        'on-danger': '#1C1C1C',
+        'light-primary': '#785A06',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#C9A34E',
+        'light-on-primary-container': '#4F3A00',
+        'light-secondary': '#6D5C3A',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#F7E0B4',
+        'light-on-secondary-container': '#73623F',
+        'light-background': '#FAFAF8',
+        'light-on-background': '#1B1B1E',
+        'light-surface': '#FAFAF8',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F6F2F7',
+        'light-surface-container': '#F0EDF1',
+        'light-surface-container-high': '#EAE7EB',
+        'light-on-surface': '#1B1B1E',
+        'light-on-surface-variant': '#4E4638',
+        'light-outline': '#7F7666',
+        'light-outline-variant': '#D1C5B2',
+        'dark-primary': '#EAC169',
+        'dark-on-primary': '#3F2E00',
+        'dark-primary-container': '#C9A34E',
+        'dark-on-primary-container': '#4F3A00',
+        'dark-secondary': '#DAC49A',
+        'dark-on-secondary': '#3C2F10',
+        'dark-secondary-container': '#544524',
+        'dark-on-secondary-container': '#C8B38A',
+        'dark-background': '#0E0E11',
+        'dark-on-background': '#F5F5F0',
+        'dark-surface': '#131316',
+        'dark-surface-container-lowest': '#0E0E11',
+        'dark-surface-container-low': '#1B1B1E',
+        'dark-surface-container': '#1F1F22',
+        'dark-surface-container-high': '#2A2A2D',
+        'dark-on-surface': '#F5F5F0',
+        'dark-on-surface-variant': '#A1A1AA',
+        'dark-outline': '#71717A',
+        'dark-outline-variant': '#2E2E34',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Vazirmatn"', 'sans-serif'],
+        'headline': ['"Vazirmatn"', 'sans-serif'],
+        'title': ['"Vazirmatn"', 'sans-serif'],
+        'body': ['"Vazirmatn"', 'sans-serif'],
+        'label': ['"Vazirmatn"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '0px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '250ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.4, 0, 0.2, 1)',
+        'surface-enter': 'cubic-bezier(0.4, 0, 0.2, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-dark-background text-dark-on-background font-body antialiased">
+  <div class="min-h-screen w-full max-w-md mx-auto bg-dark-background flex flex-col justify-between pb-24">
+    <!-- Contextual Top Header (Reference Screen 2) -->
+    <header class="flex items-center justify-between px-page-margin pt-gutter-xl pb-gutter-md">
+      <a href="../dashboard/Dashboard.html" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="بازگشت به داشبورد" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-dark-surface-container-high border border-dark-outline-variant text-dark-on-surface transition-colors duration-state-change hover:border-accent">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+      </a>
+      <h1 class="font-headline text-title-lg text-dark-on-surface" data-design-text-token="title-lg">جزئیات و پیگیری سفارش</h1>
+      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="پشتیبانی سفارش" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-dark-surface-container-high border border-dark-outline-variant text-dark-on-surface transition-colors duration-state-change hover:border-accent">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">tune</span>
+      </button>
+    </header>
+
+    <main class="px-page-margin flex flex-col gap-gutter-lg flex-1">
+      <!-- Vehicle & Customer Hero Card (Reference Screen 2 Top Card) -->
+      <section data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-lg bg-dark-surface-container-low border border-dark-outline-variant p-gutter-lg flex items-center justify-between gap-gutter-md">
+        <div class="flex flex-col gap-gutter-sm">
+          <div class="flex flex-col">
+            <span class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">تویوتا لندکروزر ۲۰۲۴</span>
+            <span class="font-label text-label-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="label-sm">رنگ سفید • ORD-1403-0042</span>
+          </div>
+          <div class="flex items-center gap-gutter-sm">
+            <span class="font-label text-label-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="label-sm">VIN: JTMHV05J123456789</span>
+          </div>
+          <div>
+            <span class="inline-flex items-center gap-gutter-xs rounded-full bg-cta text-on-cta px-gutter-md py-gutter-xs font-label text-label-sm" data-design-text-token="label-sm">
+              علی محمدی • تأیید شده
+            </span>
+          </div>
+        </div>
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrBYCQ8OYHlMvveurRXwR83S1gfLDNcBuyx2d7Zd8FH4fBWaElerhUDgp16DB6bADkgA9qCqfp29PM_axE4ZLO8Ec8aw4C0H4ehzPAzXyEOJX95qxBE3GvaB0vUrB8MY9wMK_rPuSYuxg6gzx0T5QR8WTOaQzYkz3UwGcczU3qVt0vJdk6wtku9ME9H4TlM4mEQG3q4Hw39lB0-Yh1gSf_CKqwu1EynJ1Mw5oyZr3vG8ampWFJongMCIla2kUsk" alt="تویوتا لندکروزر ۲۰۲۴ سفید" class="w-32 h-20 object-cover rounded-md shrink-0" data-stitch-original-src="ffc52945f6f55884===../../images/land_cruiser_studio.jpg">
+      </section>
+
+      <!-- 6-Stage Vertical Timeline Stepper + 4 Quick Attributes (Reference Screen 2 Middle Card) -->
+      <section data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-lg bg-dark-surface-container-low border border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-lg">
+        <ol class="flex flex-col gap-gutter-md">
+          <!-- Stage 1: Completed -->
+          <li class="flex items-start gap-gutter-md">
+            <div class="flex flex-col items-center pt-1">
+              <span class="w-5 h-5 rounded-full bg-accent text-on-cta inline-flex items-center justify-center">
+                <span class="material-symbols-outlined text-label-sm" aria-hidden="true">check</span>
+              </span>
+              <span class="w-px h-6 border-r border-dashed border-dark-outline-variant mt-1"></span>
+            </div>
+            <div class="flex-1 flex items-center justify-between gap-gutter-sm">
+              <div class="flex flex-col">
+                <span class="font-title text-label-lg text-dark-on-surface" data-design-text-token="label-lg">۱. ثبت و تأیید سفارش</span>
+                <span class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">کارشناس فروش تهران</span>
+              </div>
+              <span class="font-label text-label-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="label-sm">۱۴۰۳/۰۸/۲۰</span>
+            </div>
+          </li>
+
+          <!-- Stage 2: Completed -->
+          <li class="flex items-start gap-gutter-md">
+            <div class="flex flex-col items-center pt-1">
+              <span class="w-5 h-5 rounded-full bg-accent text-on-cta inline-flex items-center justify-center">
+                <span class="material-symbols-outlined text-label-sm" aria-hidden="true">check</span>
+              </span>
+              <span class="w-px h-6 border-r border-dashed border-dark-outline-variant mt-1"></span>
+            </div>
+            <div class="flex-1 flex items-center justify-between gap-gutter-sm">
+              <div class="flex flex-col">
+                <span class="font-title text-label-lg text-dark-on-surface" data-design-text-token="label-lg">۲. خرید و ارسال از دبی</span>
+                <span class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">نماینده دبی — بندر جبل‌علی</span>
+              </div>
+              <span class="font-label text-label-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="label-sm">۱۴۰۳/۰۸/۲۸</span>
+            </div>
+          </li>
+
+          <!-- Stage 3: Completed -->
+          <li class="flex items-start gap-gutter-md">
+            <div class="flex flex-col items-center pt-1">
+              <span class="w-5 h-5 rounded-full bg-accent text-on-cta inline-flex items-center justify-center">
+                <span class="material-symbols-outlined text-label-sm" aria-hidden="true">check</span>
+              </span>
+              <span class="w-px h-6 border-r border-dashed border-dark-outline-variant mt-1"></span>
+            </div>
+            <div class="flex-1 flex items-center justify-between gap-gutter-sm">
+              <div class="flex flex-col">
+                <span class="font-title text-label-lg text-dark-on-surface" data-design-text-token="label-lg">۳. حمل بین‌المللی و رسیدن به بندر</span>
+                <span class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">اسکله شهید رجایی بندرعباس</span>
+              </div>
+              <span class="font-label text-label-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="label-sm">۱۴۰۳/۰۹/۰۶</span>
+            </div>
+          </li>
+
+          <!-- Stage 4: Current Active (Glowing Gold Pulse + Gold Border) -->
+          <li class="flex items-start gap-gutter-md rounded-md bg-dark-surface-container border border-accent p-gutter-md">
+            <div class="flex flex-col items-center pt-1">
+              <span class="w-5 h-5 rounded-full bg-warning inline-flex items-center justify-center animate-pulse">
+                <span class="w-2 h-2 rounded-full bg-on-warning"></span>
+              </span>
+            </div>
+            <div class="flex-1 flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span class="font-title text-label-lg text-dark-primary" data-design-text-token="label-lg">۴. ترخیص گمرکی (مرحله جاری)</span>
+                <span class="font-label text-label-sm text-dark-primary tabular-nums" data-design-text-token="label-sm">۱۴۰۳/۰۹/۱۵</span>
+              </div>
+              <span class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">وضعیت گمرکی: زرد — در حال ارزیابی و صدور ترخیصیه</span>
+            </div>
+          </li>
+
+          <!-- Stage 5: Upcoming -->
+          <li class="flex items-start gap-gutter-md">
+            <div class="flex flex-col items-center pt-1">
+              <span class="w-5 h-5 rounded-full bg-dark-surface-container-high border border-dark-outline-variant inline-block"></span>
+              <span class="w-px h-5 border-r border-dashed border-dark-outline-variant mt-1"></span>
+            </div>
+            <div class="flex-1 flex items-center justify-between gap-gutter-sm">
+              <span class="font-label text-label-lg text-dark-on-surface-variant" data-design-text-token="label-lg">۵. حمل داخلی</span>
+              <span class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">در انتظار</span>
+            </div>
+          </li>
+
+          <!-- Stage 6: Upcoming -->
+          <li class="flex items-start gap-gutter-md">
+            <div class="flex flex-col items-center pt-1">
+              <span class="w-5 h-5 rounded-full bg-dark-surface-container-high border border-dark-outline-variant inline-block"></span>
+            </div>
+            <div class="flex-1 flex items-center justify-between gap-gutter-sm">
+              <span class="font-label text-label-lg text-dark-on-surface-variant" data-design-text-token="label-lg">۶. تحویل نهایی</span>
+              <span class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">در انتظار</span>
+            </div>
+          </li>
+        </ol>
+
+        <!-- 4-Pill Quick Attributes (Reference Screen 2 Circular Pills) -->
+        <div class="grid grid-cols-4 gap-gutter-sm pt-gutter-md border-t border-dark-outline-variant text-center">
+          <div class="flex flex-col items-center gap-gutter-xs">
+            <span class="w-10 h-10 rounded-full bg-dark-surface-container-high inline-flex items-center justify-center text-dark-on-surface">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">receipt_long</span>
+            </span>
+            <span class="font-label text-label-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="label-sm">MSCU1234567</span>
+          </div>
+          <div class="flex flex-col items-center gap-gutter-xs">
+            <span class="w-10 h-10 rounded-full bg-dark-surface-container-high inline-flex items-center justify-center text-dark-on-surface">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">qr_code_2</span>
+            </span>
+            <span class="font-label text-label-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="label-sm">1403-GM-88421</span>
+          </div>
+          <div class="flex flex-col items-center gap-gutter-xs">
+            <span class="w-10 h-10 rounded-full bg-dark-surface-container-high inline-flex items-center justify-center text-warning">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">shield</span>
+            </span>
+            <span class="font-label text-label-sm text-dark-primary" data-design-text-token="label-sm">گمرک: زرد</span>
+          </div>
+          <div class="flex flex-col items-center gap-gutter-xs">
+            <span class="w-10 h-10 rounded-full bg-dark-surface-container-high inline-flex items-center justify-center text-dark-on-surface">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">event</span>
+            </span>
+            <span class="font-label text-label-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="label-sm">۱۴۰۳/۰۹/۱۵</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Documents & Tracking Summary Card (Reference Screen 2 Bottom Summary Card) -->
+      <section data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-lg bg-dark-surface-container-low border border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between pb-gutter-sm border-b border-dark-outline-variant">
+          <div class="flex flex-col">
+            <span class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">مدارک سفارش</span>
+            <span class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">پیش‌فاکتور، بارنامه بین‌المللی، ترخیصیه</span>
+          </div>
+          <span class="font-label text-label-sm text-dark-primary" data-design-text-token="label-sm">۳ فایل</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-title-md text-dark-primary" aria-hidden="true">picture_as_pdf</span>
+            <span class="font-body text-body-md text-dark-on-surface" data-design-text-token="body-md">بارنامه بین‌المللی و گمرک</span>
+          </div>
+          <button type="button" class="font-label text-label-sm text-dark-primary hover:underline" data-design-text-token="label-sm">
+            دانلود PDF
+          </button>
+        </div>
+      </section>
+
+      <!-- Prominent White Pill CTA (Reference Screen 2 "Book Seat" CTA) -->
+      <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full inline-flex items-center justify-center rounded-full bg-cta text-on-cta py-gutter-md px-gutter-xl font-label text-label-lg transition-opacity duration-state-change hover:opacity-90">
+        <span data-design-text-token="label-lg">درخواست پشتیبانی</span>
+      </button>
+
+      <!-- Minimal Developer Footer -->
+    </main>
+
+    <!-- Floating Pill Bottom Navigation -->
+    <nav aria-label="ناوبری اصلی" class="fixed bottom-4 inset-x-0 z-30 flex justify-center px-page-margin pointer-events-none">
+      <div class="pointer-events-auto flex items-center gap-gutter-sm p-gutter-xs rounded-full bg-dark-surface-container border border-dark-outline-variant">
+        <a href="../dashboard/Dashboard.html" aria-label="داشبورد" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-dark-surface-container-high text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">home</span>
+        </a>
+        <a href="../orders-overview/OrdersOverview.html" aria-label="سفارش‌ها" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-dark-surface-container-high text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">directions_car</span>
+        </a>
+        <a href="OrderTracking.html" aria-current="page" class="inline-flex items-center gap-gutter-xs rounded-full bg-cta text-on-cta px-gutter-lg py-gutter-sm font-label text-label-sm">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">timeline</span>
+          <span data-design-text-token="label-sm">پیگیری</span>
+        </a>
+        <a href="#" aria-label="پروفایل" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-dark-surface-container-high text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">person</span>
+        </a>
+      </div>
+    </nav>
+  </div>
+
+
+</body></html>
