@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
+import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { MaterialIcon } from '../components/MaterialIcon';
 import { Modal } from '../components/Modal';
 import { PageHeader } from '../components/PageHeader';
 import { UserAvatar } from '../components/UserAvatar';
 import { AVATAR_PRESETS } from '../constants/assets';
 import { useApp } from '../context/AppContext';
-import { toPersianDigits } from '../utils/persian';
 
 export function ProfileScreen() {
   const {
@@ -27,6 +27,10 @@ export function ProfileScreen() {
     switchPortalRole,
     theme,
     toggleTheme,
+    t,
+    isRtl,
+    formatNumber,
+    roleLabel,
   } = useApp();
 
   const [showPasswordModal, setShowPasswordModal] = useState(false);
@@ -44,7 +48,7 @@ export function ProfileScreen() {
     e.preventDefault();
     setPassError(null);
     if (newPass.length < 6 || newPass !== confirmPass) {
-      setPassError('رمز عبور باید حداقل ۶ کاراکتر و با تکرار آن یکسان باشد.');
+      setPassError(t.profile.errPassInvalid);
       return;
     }
     setSavingPass(true);
@@ -63,15 +67,14 @@ export function ProfileScreen() {
   return (
     <div className="min-h-screen w-full bg-canvas flex flex-col justify-between pb-24 lg:pb-10">
       <PageHeader
-        title="پروفایل کاربری"
-        kicker="تنظیمات حساب و ارتباطات"
+        title={t.profile.title}
+        kicker={t.profile.kicker}
         onBack={goBack}
-        showThemeToggle
         actions={
           <button
             type="button"
             onClick={() => navigate('support')}
-            aria-label="پشتیبانی"
+            aria-label={t.nav.supportShort}
             className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-card border border-line text-ink hover:border-accent transition-colors"
           >
             <MaterialIcon name="support_agent" className="text-title-md" />
@@ -88,38 +91,41 @@ export function ProfileScreen() {
               <div className="flex flex-col gap-gutter-xs min-w-0">
                 <div className="flex items-center gap-gutter-xs flex-wrap">
                   <h2 className="font-title text-title-md text-ink">{currentUserName}</h2>
-                  {authUser?.roleLabel && (
+                  {authUser?.role && (
                     <span className="font-label text-label-sm text-brand">
-                      · {authUser.roleLabel}
+                      · {roleLabel(authUser.role)}
                     </span>
                   )}
                 </div>
-                <span className="bidi-ltr font-label text-label-sm text-ink-muted text-right truncate">
+                <span className="bidi-ltr font-label text-label-sm text-ink-muted text-start truncate">
                   {currentUserEmail}
                 </span>
-                <span className="bidi-ltr font-label text-label-sm text-ink-muted tabular-nums text-right">
-                  {currentUserPhone || 'شماره تماس ثبت نشده'}
+                <span className="bidi-ltr font-label text-label-sm text-ink-muted tabular-nums text-start">
+                  {currentUserPhone ? formatNumber(currentUserPhone) : t.profile.noPhone}
                 </span>
               </div>
             </div>
 
             <div className="flex items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-line flex-wrap">
-              <span className="font-label text-label-sm text-ink-muted">انتخاب تصویر پروفایل:</span>
+              <span className="font-label text-label-sm text-ink-muted">
+                {t.profile.selectAvatar}
+              </span>
               <div className="flex items-center gap-gutter-xs">
-                {AVATAR_PRESETS.map((preset) => {
+                {AVATAR_PRESETS.map((preset, idx) => {
                   const selected = authUser?.avatarUrl === preset.url;
+                  const avatarLabel = t.cars.avatarPrefix(formatNumber(idx + 1));
                   return (
                     <button
                       key={preset.url}
                       type="button"
                       disabled={isMutating}
                       onClick={() => void updateProfileAvatar(preset.url)}
-                      aria-label={preset.label}
+                      aria-label={avatarLabel}
                       className={`rounded-full p-0.5 border-2 transition-colors ${
                         selected ? 'border-accent' : 'border-transparent hover:border-line-strong'
                       }`}
                     >
-                      <UserAvatar src={preset.url} name={preset.label} size="sm" />
+                      <UserAvatar src={preset.url} name={avatarLabel} size="sm" />
                     </button>
                   );
                 })}
@@ -131,27 +137,33 @@ export function ProfileScreen() {
           <section className="grid grid-cols-3 gap-gutter-sm text-center">
             <div className="rounded-lg bg-surface-card border border-line card-elevated p-gutter-md flex flex-col gap-gutter-xs">
               <span className="font-headline text-title-lg text-brand tabular-nums">
-                {toPersianDigits(orders.length)}
+                {formatNumber(orders.length)}
               </span>
-              <span className="font-label text-label-sm text-ink-muted">کل سفارش‌ها</span>
+              <span className="font-label text-label-sm text-ink-muted">
+                {t.profile.totalOrders}
+              </span>
             </div>
             <div className="rounded-lg bg-surface-card border border-line card-elevated p-gutter-md flex flex-col gap-gutter-xs">
               <span className="font-headline text-title-lg text-warning tabular-nums">
-                {toPersianDigits(activeCount)}
+                {formatNumber(activeCount)}
               </span>
-              <span className="font-label text-label-sm text-ink-muted">در جریان</span>
+              <span className="font-label text-label-sm text-ink-muted">
+                {t.profile.inProgress}
+              </span>
             </div>
             <div className="rounded-lg bg-surface-card border border-line card-elevated p-gutter-md flex flex-col gap-gutter-xs">
               <span className="font-headline text-title-lg text-success tabular-nums">
-                {toPersianDigits(docsPct)}٪
+                {formatNumber(docsPct)}{isRtl ? '٪' : '%'}
               </span>
-              <span className="font-label text-label-sm text-ink-muted">تکمیل مدارک</span>
+              <span className="font-label text-label-sm text-ink-muted">
+                {t.profile.docsCompletion}
+              </span>
             </div>
           </section>
 
           {/* Change Password & Logout */}
           <section className="rounded-lg bg-surface-card border border-line card-elevated p-gutter-lg flex flex-col gap-gutter-md">
-            <h2 className="font-title text-title-md text-ink">امنیت حساب</h2>
+            <h2 className="font-title text-title-md text-ink">{t.profile.accountSecurity}</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
               <button
                 type="button"
@@ -161,14 +173,14 @@ export function ProfileScreen() {
                 }}
                 className="w-full rounded-full bg-cta text-on-cta py-gutter-md px-gutter-xl font-label text-label-lg transition-opacity hover:opacity-90 whitespace-nowrap"
               >
-                <span>تغییر رمز عبور</span>
+                <span>{t.profile.changePassword}</span>
               </button>
               <button
                 type="button"
                 onClick={() => void logout()}
                 className="w-full inline-flex items-center justify-center rounded-full bg-danger text-on-danger py-gutter-md px-gutter-xl font-label text-label-lg transition-opacity hover:opacity-90 whitespace-nowrap"
               >
-                <span>خروج از حساب</span>
+                <span>{t.common.logout}</span>
               </button>
             </div>
           </section>
@@ -179,9 +191,9 @@ export function ProfileScreen() {
           <section className="rounded-lg bg-surface-card border border-line card-elevated p-gutter-lg flex flex-col gap-gutter-md">
             <div className="flex items-center justify-between gap-gutter-sm">
               <div className="flex flex-col gap-gutter-xs">
-                <h2 className="font-title text-title-md text-ink">اتصال به ربات بله</h2>
+                <h2 className="font-title text-title-md text-ink">{t.profile.baleTitle}</h2>
                 <span className="font-label text-label-sm text-ink-muted">
-                  دریافت آنی وضعیت ترخیص و حمل در پیام‌رسان بله
+                  {t.profile.baleDesc}
                 </span>
               </div>
               <span
@@ -189,7 +201,7 @@ export function ProfileScreen() {
                   baleConnected ? 'text-success' : 'text-warning'
                 }`}
               >
-                {baleConnected ? 'متصل' : 'غیرفعال'}
+                {baleConnected ? t.common.connected : t.common.inactive}
               </span>
             </div>
             <button
@@ -200,18 +212,27 @@ export function ProfileScreen() {
             >
               <span>
                 {isMutating
-                  ? 'در حال به‌روزرسانی...'
+                  ? t.common.updating
                   : baleConnected
-                    ? 'قطع اتصال ربات بله'
-                    : 'فعال‌سازی اتصال ربات بله'}
+                    ? t.profile.disconnectBale
+                    : t.profile.connectBale}
               </span>
             </button>
+          </section>
+
+          {/* Language Selection Card */}
+          <section className="rounded-lg bg-surface-card border border-line card-elevated p-gutter-lg flex items-center justify-between gap-gutter-md flex-wrap">
+            <div className="flex items-center gap-gutter-sm">
+              <MaterialIcon name="translate" className="text-title-md text-brand shrink-0" />
+              <span className="font-title text-title-md text-ink">{t.common.selectLanguage}</span>
+            </div>
+            <LanguageSwitcher />
           </section>
 
           {/* Quick Test Customer Switcher */}
           {demoAccounts.length > 1 && (
             <section className="rounded-lg bg-surface-card border border-line card-elevated p-gutter-lg flex flex-col gap-gutter-sm">
-              <h2 className="font-title text-title-md text-ink">تغییر سریع مشتری آزمایشی</h2>
+              <h2 className="font-title text-title-md text-ink">{t.profile.quickSwitchDemo}</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-xs">
                 {demoAccounts.map((acc) => {
                   const isCurrent = acc.email.toLowerCase() === currentUserEmail.toLowerCase();
@@ -221,7 +242,7 @@ export function ProfileScreen() {
                       type="button"
                       disabled={isMutating || isCurrent}
                       onClick={() => void loginDemoCustomer(acc.email)}
-                      className={`flex items-center gap-gutter-sm p-gutter-sm rounded-md border text-right transition-colors ${
+                      className={`flex items-center gap-gutter-sm p-gutter-sm rounded-md border text-start transition-colors ${
                         isCurrent
                           ? 'bg-surface-subtle border-accent'
                           : 'bg-surface-subtle/50 border-line hover:border-accent'
@@ -233,7 +254,7 @@ export function ProfileScreen() {
                           {acc.name}
                         </span>
                         <span className="font-label text-label-sm text-ink-muted tabular-nums">
-                          {toPersianDigits(acc.ordersCount)} سفارش
+                          {t.profile.ordersCountShort(formatNumber(acc.ordersCount))}
                         </span>
                       </div>
                     </button>
@@ -248,20 +269,23 @@ export function ProfileScreen() {
             <button
               type="button"
               onClick={() => navigate('support')}
-              className="w-full flex items-center justify-between py-gutter-xs border-b border-line text-right"
+              className="w-full flex items-center justify-between py-gutter-xs border-b border-line text-start"
             >
               <span className="font-body text-body-md text-ink">
-                پشتیبانی مشتریان و ارسال تیکت
+                {t.profile.supportQuickLink}
               </span>
-              <MaterialIcon name="arrow_back" className="text-body-md text-ink-muted" />
+              <MaterialIcon
+                name={isRtl ? 'arrow_back' : 'arrow_forward'}
+                className="text-body-md text-ink-muted"
+              />
             </button>
             <button
               type="button"
               onClick={toggleTheme}
-              className="w-full flex items-center justify-between py-gutter-xs border-b border-line text-right"
+              className="w-full flex items-center justify-between py-gutter-xs border-b border-line text-start"
             >
               <span className="font-body text-body-md text-ink">
-                تم ظاهری سامانه ({theme === 'dark' ? 'حالت تیره' : 'حالت روشن'})
+                {t.profile.themeQuickLink(theme === 'dark' ? t.common.darkMode : t.common.lightMode)}
               </span>
               <MaterialIcon
                 name={theme === 'dark' ? 'light_mode' : 'dark_mode'}
@@ -271,9 +295,11 @@ export function ProfileScreen() {
             <button
               type="button"
               onClick={() => switchPortalRole('admin')}
-              className="w-full flex items-center justify-between py-gutter-xs text-right"
+              className="w-full flex items-center justify-between py-gutter-xs text-start"
             >
-              <span className="font-body text-body-md text-brand">ورود به پنل مدیریت عملیات</span>
+              <span className="font-body text-body-md text-brand">
+                {t.profile.adminQuickLink}
+              </span>
               <MaterialIcon name="admin_panel_settings" className="text-title-md text-brand" />
             </button>
           </section>
@@ -283,8 +309,8 @@ export function ProfileScreen() {
       <Modal
         open={showPasswordModal}
         onClose={() => setShowPasswordModal(false)}
-        title="تغییر رمز عبور"
-        subtitle="حداقل ۶ کاراکتر"
+        title={t.profile.passwordModalTitle}
+        subtitle={t.profile.passwordModalSubtitle}
         icon="key"
         disableClose={savingPass}
       >
@@ -298,7 +324,9 @@ export function ProfileScreen() {
             </div>
           )}
           <label className="flex flex-col gap-gutter-xs">
-            <span className="font-label text-label-sm text-ink-muted">رمز عبور جدید *</span>
+            <span className="font-label text-label-sm text-ink-muted">
+              {t.profile.newPassLabel}
+            </span>
             <input
               type="password"
               dir="ltr"
@@ -311,7 +339,9 @@ export function ProfileScreen() {
             />
           </label>
           <label className="flex flex-col gap-gutter-xs">
-            <span className="font-label text-label-sm text-ink-muted">تکرار رمز عبور جدید *</span>
+            <span className="font-label text-label-sm text-ink-muted">
+              {t.profile.confirmPassLabel}
+            </span>
             <input
               type="password"
               dir="ltr"
@@ -328,7 +358,7 @@ export function ProfileScreen() {
               disabled={savingPass}
               className="flex-1 rounded-full bg-cta text-on-cta py-gutter-sm px-gutter-lg font-label text-label-sm hover:opacity-90 transition-opacity disabled:opacity-60 whitespace-nowrap"
             >
-              {savingPass ? 'در حال ذخیره...' : 'ذخیره رمز جدید'}
+              {savingPass ? t.common.saving : t.profile.saveNewPass}
             </button>
             <button
               type="button"
@@ -336,7 +366,7 @@ export function ProfileScreen() {
               onClick={() => setShowPasswordModal(false)}
               className="rounded-full bg-surface-elevated border border-line text-ink py-gutter-sm px-gutter-lg font-label text-label-sm hover:border-accent transition-colors whitespace-nowrap"
             >
-              انصراف
+              {t.common.cancel}
             </button>
           </div>
         </form>
@@ -344,3 +374,4 @@ export function ProfileScreen() {
     </div>
   );
 }
+

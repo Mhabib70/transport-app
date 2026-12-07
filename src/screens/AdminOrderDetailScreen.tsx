@@ -5,7 +5,6 @@ import { PageHeader } from '../components/PageHeader';
 import { UserAvatar } from '../components/UserAvatar';
 import { useApp } from '../context/AppContext';
 import type { CustomsStatus } from '../types';
-import { CUSTOMS_LABELS, STAGE_TITLES, toPersianDigits } from '../utils/persian';
 
 type DetailTab = 'summary' | 'timeline' | 'docs' | 'notifications' | 'payments';
 
@@ -27,6 +26,12 @@ export function AdminOrderDetailScreen() {
     navigate,
     goBack,
     showToast,
+    language,
+    t,
+    formatNumber,
+    localizeText,
+    stageTitle,
+    customsLabel,
   } = useApp();
 
   const order = orders.find((o) => o.id === selectedOrderId) ?? orders[0];
@@ -52,14 +57,14 @@ export function AdminOrderDetailScreen() {
   if (!order) {
     return (
       <div className="min-h-screen w-full bg-canvas flex flex-col pb-24 lg:pb-10">
-        <PageHeader title="جزئیات سفارش" onBack={goBack} showThemeToggle />
+        <PageHeader title={t.adminOrderDetail.fallbackTitle} onBack={goBack} />
         <main className="px-page-margin lg:px-0 flex-1 flex items-center justify-center">
           <div className="w-full max-w-lg">
             <EmptyState
               icon="fact_check"
-              title="سفارشی برای مدیریت یافت نشد"
-              description="لیست سفارش‌ها خالی است یا سفارش انتخاب‌شده حذف شده است."
-              actionLabel="مشاهده لیست سفارشات"
+              title={t.adminOrderDetail.emptyTitle}
+              description={t.adminOrderDetail.emptyDesc}
+              actionLabel={t.adminOrderDetail.emptyAction}
               onAction={() => navigate('admin-orders')}
             />
           </div>
@@ -71,11 +76,11 @@ export function AdminOrderDetailScreen() {
   const orderNotifs = notifications.filter((n) => n.orderId === order.id);
 
   const tabs: { id: DetailTab; label: string }[] = [
-    { id: 'summary', label: 'خلاصه و مرحله' },
-    { id: 'timeline', label: 'خط زمانی' },
-    { id: 'docs', label: 'مدارک' },
-    { id: 'notifications', label: 'اعلان‌ها' },
-    { id: 'payments', label: 'پرداخت‌ها' },
+    { id: 'summary', label: t.adminOrderDetail.tabSummary },
+    { id: 'timeline', label: t.adminOrderDetail.tabTimeline },
+    { id: 'docs', label: t.adminOrderDetail.tabDocs },
+    { id: 'notifications', label: t.adminOrderDetail.tabNotifications },
+    { id: 'payments', label: t.adminOrderDetail.tabPayments },
   ];
 
   const handleStageUpdate = () => {
@@ -91,12 +96,12 @@ export function AdminOrderDetailScreen() {
     }
     const allowed = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'];
     if (!allowed.includes(file.type)) {
-      showToast('فقط فایل‌های PDF، JPG و PNG قابل پیوست هستند.', 'warning');
+      showToast(t.adminOrderDetail.toastFileType, 'warning');
       e.target.value = '';
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      showToast('حداکثر حجم مجاز فایل ۵ مگابایت است.', 'warning');
+      showToast(t.adminOrderDetail.toastFileSize, 'warning');
       e.target.value = '';
       return;
     }
@@ -104,9 +109,11 @@ export function AdminOrderDetailScreen() {
     reader.onload = () => {
       const result = typeof reader.result === 'string' ? reader.result : '';
       const mb = file.size >= 1024 * 1024;
+      const mbUnit = language === 'en' ? 'MB' : language === 'ar' ? 'ميجابايت' : 'مگابایت';
+      const kbUnit = language === 'en' ? 'KB' : language === 'ar' ? 'كيلوبايت' : 'کیلوبایت';
       const sizeText = mb
-        ? `${toPersianDigits((file.size / (1024 * 1024)).toFixed(1))} مگابایت`
-        : `${toPersianDigits(Math.max(1, Math.round(file.size / 1024)))} کیلوبایت`;
+        ? `${formatNumber((file.size / (1024 * 1024)).toFixed(1))} ${mbUnit}`
+        : `${formatNumber(Math.max(1, Math.round(file.size / 1024)))} ${kbUnit}`;
 
       if (!newDocTitle.trim()) {
         setNewDocTitle(file.name.replace(/\.[^.]+$/, ''));
@@ -126,13 +133,15 @@ export function AdminOrderDetailScreen() {
   const handleUploadDoc = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newDocTitle.trim()) {
-      showToast('لطفاً عنوان مدرک را وارد کنید.', 'warning');
+      showToast(t.adminOrderDetail.toastDocTitleRequired, 'warning');
       return;
     }
+    const defaultSize =
+      language === 'en' ? '1.2 MB' : language === 'ar' ? '١.٢ ميجابايت' : '۱.۲ مگابایت';
     await addOrderDocument(order.id, {
       title: newDocTitle.trim(),
       type: newDocType,
-      fileSize: selectedFile?.sizeText ?? '۱.۲ مگابایت',
+      fileSize: selectedFile?.sizeText ?? defaultSize,
       fileBase64: selectedFile?.base64,
       mimeType: selectedFile?.mimeType,
     });
@@ -142,36 +151,35 @@ export function AdminOrderDetailScreen() {
 
   const roleStageHint =
     staffRole === 'dubai_agent'
-      ? 'نقش نماینده دبی تنها مجاز به ثبت مراحل ۱ تا ۳ است.'
+      ? t.adminOrderDetail.dubaiHint
       : staffRole === 'transport_operator'
-        ? 'نقش اپراتور حمل تنها مجاز به ثبت مراحل ۳ تا ۶ است.'
+        ? t.adminOrderDetail.transportHint
         : null;
 
   return (
     <div className="min-h-screen w-full bg-canvas flex flex-col justify-between pb-24 lg:pb-10">
       <PageHeader
         title={order.id}
-        kicker="مدیریت پرونده سفارش"
+        kicker={t.adminOrderDetail.kicker}
         onBack={goBack}
-        showThemeToggle
         actions={
           <>
             <button
               type="button"
               onClick={() => navigate('admin-order-new', { editOrderId: order.id })}
-              aria-label="ویرایش سفارش"
+              aria-label={t.common.edit}
               className="inline-flex items-center justify-center w-10 h-10 lg:w-auto lg:px-gutter-lg lg:gap-gutter-xs rounded-full bg-surface-card border border-line text-ink hover:border-accent transition-colors whitespace-nowrap shrink-0"
             >
               <MaterialIcon name="edit" className="text-title-md" />
-              <span className="hidden lg:inline font-label text-label-sm">ویرایش</span>
+              <span className="hidden lg:inline font-label text-label-sm">{t.common.edit}</span>
             </button>
             {staffRole === 'admin' && (
               <button
                 type="button"
                 disabled={isMutating}
                 onClick={() => void deleteOrder(order.id)}
-                aria-label="حذف سفارش"
-                title="حذف کامل سفارش"
+                aria-label={t.common.delete}
+                title={t.adminOrderDetail.deleteOrderFullTitle}
                 className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-danger/12 border border-danger/40 text-danger hover:bg-danger hover:text-on-danger transition-colors disabled:opacity-60 shrink-0"
               >
                 <MaterialIcon name="delete" className="text-title-md" />
@@ -204,13 +212,13 @@ export function AdminOrderDetailScreen() {
         <section className="rounded-lg bg-surface-card border border-line card-elevated p-gutter-lg flex flex-col sm:flex-row sm:items-center gap-gutter-md">
           <SafeImage
             src={order.imageUrl}
-            alt={order.vehicleModel}
+            alt={localizeText(order.vehicleModel)}
             className="w-full sm:w-48 h-32 object-cover rounded-md border border-line shrink-0"
           />
           <div className="flex-1 flex flex-col gap-gutter-sm min-w-0">
             <div className="flex items-center justify-between gap-gutter-sm">
               <span className="font-title text-title-md lg:text-title-lg text-ink truncate">
-                {order.vehicleModel} · {order.vehicleColor}
+                {localizeText(order.vehicleModel)} · {localizeText(order.vehicleColor)}
               </span>
               <span
                 className={`font-label text-label-sm shrink-0 whitespace-nowrap ${
@@ -221,26 +229,35 @@ export function AdminOrderDetailScreen() {
                       : 'text-warning'
                 }`}
               >
-                {CUSTOMS_LABELS[order.customsStatus]}
+                {customsLabel(order.customsStatus)}
               </span>
             </div>
             <div className="flex items-center gap-gutter-sm min-w-0">
-              <UserAvatar src={order.customerAvatarUrl} name={order.customerName} size="sm" />
+              <UserAvatar
+                src={order.customerAvatarUrl}
+                name={localizeText(order.customerName)}
+                size="sm"
+              />
               <span className="font-body text-body-md text-ink-muted truncate">
-                مشتری: {order.customerName} · <span className="bidi-ltr">{order.customerEmail}</span>
+                {t.adminOrderDetail.customerPrefix} {localizeText(order.customerName)} ·{' '}
+                <span className="bidi-ltr">{order.customerEmail}</span>
               </span>
             </div>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-gutter-sm pt-gutter-xs border-t border-line font-label text-label-sm text-ink-muted tabular-nums">
               <span>
-                بارنامه: <span className="bidi-ltr">{order.billOfLading}</span>
+                {t.adminOrderDetail.blPrefix}{' '}
+                <span className="bidi-ltr">{order.billOfLading}</span>
               </span>
               <span>
-                کد گمرکی: <span className="bidi-ltr">{order.customsCode}</span>
+                {t.adminOrderDetail.customsCodePrefix}{' '}
+                <span className="bidi-ltr">{order.customsCode}</span>
               </span>
               <span className="hidden lg:inline">
-                شماره شاسی: <span className="bidi-ltr">{order.vin}</span>
+                {t.adminOrderDetail.vinPrefix} <span className="bidi-ltr">{order.vin}</span>
               </span>
-              <span className="hidden lg:inline">مبلغ فاکتور: {order.invoiceAmount}</span>
+              <span className="hidden lg:inline">
+                {t.adminOrderDetail.invoicePrefix} {localizeText(order.invoiceAmount)}
+              </span>
             </div>
           </div>
         </section>
@@ -250,9 +267,11 @@ export function AdminOrderDetailScreen() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
             <section className="lg:col-span-7 rounded-lg bg-surface-card border border-accent card-elevated p-gutter-lg flex flex-col gap-gutter-md">
               <div className="flex items-center justify-between">
-                <h2 className="font-title text-title-md text-ink">تغییر مرحله سفارش</h2>
+                <h2 className="font-title text-title-md text-ink">
+                  {t.adminOrderDetail.changeStageTitle}
+                </h2>
                 <span className="font-label text-label-sm text-warning tabular-nums">
-                  مرحله {toPersianDigits(order.currentStage)} فعلی
+                  {t.adminOrderDetail.currentStageBadge(formatNumber(order.currentStage))}
                 </span>
               </div>
 
@@ -263,7 +282,9 @@ export function AdminOrderDetailScreen() {
               )}
 
               <label className="flex flex-col gap-gutter-xs">
-                <span className="font-label text-label-sm text-ink-muted">انتخاب مرحله جدید</span>
+                <span className="font-label text-label-sm text-ink-muted">
+                  {t.adminOrderDetail.selectNewStage}
+                </span>
                 <select
                   value={targetStage}
                   onChange={(e) => setTargetStage(Number(e.target.value))}
@@ -271,19 +292,21 @@ export function AdminOrderDetailScreen() {
                 >
                   {[1, 2, 3, 4, 5, 6].map((st) => (
                     <option key={st} value={st}>
-                      {toPersianDigits(st)}. {STAGE_TITLES[st]}
+                      {formatNumber(st)}. {stageTitle(st)}
                     </option>
                   ))}
                 </select>
               </label>
 
               <label className="flex flex-col gap-gutter-xs">
-                <span className="font-label text-label-sm text-ink-muted">توضیح و ثبت دلیل</span>
+                <span className="font-label text-label-sm text-ink-muted">
+                  {t.adminOrderDetail.reasonLabel}
+                </span>
                 <textarea
                   rows={3}
                   value={reasonNote}
                   onChange={(e) => setReasonNote(e.target.value)}
-                  placeholder="ترخیصیه صادر شد و خودرو آماده بارگیری است..."
+                  placeholder={t.adminOrderDetail.reasonPlaceholder}
                   className="w-full rounded-md bg-surface-subtle border border-line px-gutter-lg py-gutter-sm font-body text-body-md text-ink placeholder:text-ink-muted/70 focus:border-accent focus:outline-none"
                 />
               </label>
@@ -295,21 +318,23 @@ export function AdminOrderDetailScreen() {
                   onClick={handleStageUpdate}
                   className="w-full rounded-full bg-cta text-on-cta py-gutter-md px-gutter-lg font-label text-label-sm hover:opacity-90 transition-opacity disabled:opacity-60 whitespace-nowrap"
                 >
-                  <span>{isMutating ? 'در حال ثبت...' : 'ثبت مرحله جدید و ارسال اعلان'}</span>
+                  <span>{isMutating ? t.common.submitting : t.adminOrderDetail.submitStageBtn}</span>
                 </button>
                 <button
                   type="button"
                   disabled={isMutating || staffRole !== 'admin'}
                   title={
                     staffRole !== 'admin'
-                      ? 'بازگشت مرحله فقط برای مدیر ارشد مجاز است'
-                      : 'بازگشت یک پله‌ای به مرحله قبل'
+                      ? t.adminOrderDetail.revertTooltipAdminOnly
+                      : t.adminOrderDetail.revertTooltip
                   }
                   onClick={() => void revertOrderStage(order.id)}
                   className="w-full rounded-full bg-surface-subtle border border-line text-ink-muted py-gutter-md px-gutter-lg font-label text-label-sm hover:border-accent transition-colors disabled:opacity-50 whitespace-nowrap"
                 >
                   <span>
-                    {staffRole !== 'admin' ? 'بازگشت مرحله (ویژه مدیر ارشد)' : 'بازگشت به مرحله قبل'}
+                    {staffRole !== 'admin'
+                      ? t.adminOrderDetail.revertBtnAdminOnly
+                      : t.adminOrderDetail.revertBtn}
                   </span>
                 </button>
               </div>
@@ -317,16 +342,18 @@ export function AdminOrderDetailScreen() {
 
             {/* Quick Customs Pathway Control */}
             <section className="lg:col-span-5 rounded-lg bg-surface-card border border-line card-elevated p-gutter-lg flex flex-col gap-gutter-md">
-              <span className="font-title text-title-md text-ink">تنظیم مسیر گمرکی</span>
+              <span className="font-title text-title-md text-ink">
+                {t.adminOrderDetail.customsControlTitle}
+              </span>
               <p className="font-body text-body-md text-ink-muted">
-                وضعیت ارزیابی گمرک برای این سفارش را بین مسیر سبز، زرد یا قرمز مشخص کنید.
+                {t.adminOrderDetail.customsControlDesc}
               </p>
               <div className="grid grid-cols-3 gap-gutter-sm">
                 {(
                   [
-                    { key: 'green', label: 'سبز', activeCls: 'bg-success text-on-success' },
-                    { key: 'yellow', label: 'زرد', activeCls: 'bg-warning text-on-warning' },
-                    { key: 'red', label: 'قرمز', activeCls: 'bg-danger text-on-danger' },
+                    { key: 'green', label: t.customsShort.green, activeCls: 'bg-success text-on-success' },
+                    { key: 'yellow', label: t.customsShort.yellow, activeCls: 'bg-warning text-on-warning' },
+                    { key: 'red', label: t.customsShort.red, activeCls: 'bg-danger text-on-danger' },
                   ] as { key: CustomsStatus; label: string; activeCls: string }[]
                 ).map((c) => (
                   <button
@@ -350,7 +377,9 @@ export function AdminOrderDetailScreen() {
 
         {activeTab === 'timeline' && (
           <section className="rounded-lg bg-surface-card border border-line card-elevated p-gutter-lg flex flex-col gap-gutter-md">
-            <h2 className="font-title text-title-md text-ink">سوابق خط زمانی</h2>
+            <h2 className="font-title text-title-md text-ink">
+              {t.adminOrderDetail.timelineTitle}
+            </h2>
             <ol className="flex flex-col gap-gutter-md">
               {order.stageLogs.map((log) => (
                 <li
@@ -358,14 +387,20 @@ export function AdminOrderDetailScreen() {
                   className="flex items-start justify-between gap-gutter-sm pb-gutter-sm border-b border-line last:border-b-0 last:pb-0"
                 >
                   <div className="flex flex-col gap-gutter-xs">
-                    <span className="font-title text-label-lg text-ink">{log.title}</span>
-                    <span className="font-label text-label-sm text-ink-muted">{log.actor}</span>
+                    <span className="font-title text-label-lg text-ink">
+                      {localizeText(log.title)}
+                    </span>
+                    <span className="font-label text-label-sm text-ink-muted">
+                      {localizeText(log.actor)}
+                    </span>
                     {log.note && (
-                      <span className="font-label text-label-sm text-brand">{log.note}</span>
+                      <span className="font-label text-label-sm text-brand">
+                        {localizeText(log.note)}
+                      </span>
                     )}
                   </div>
                   <span className="font-label text-label-sm text-ink-muted tabular-nums shrink-0">
-                    {log.date}
+                    {formatNumber(log.date)}
                   </span>
                 </li>
               ))}
@@ -375,7 +410,7 @@ export function AdminOrderDetailScreen() {
 
         {activeTab === 'docs' && (
           <section className="rounded-lg bg-surface-card border border-line card-elevated p-gutter-lg flex flex-col gap-gutter-md">
-            <h2 className="font-title text-title-md text-ink">مدارک پیوست‌شده</h2>
+            <h2 className="font-title text-title-md text-ink">{t.adminOrderDetail.docsTitle}</h2>
             <form
               onSubmit={handleUploadDoc}
               className="flex flex-col gap-gutter-sm pb-gutter-md border-b border-line"
@@ -385,7 +420,7 @@ export function AdminOrderDetailScreen() {
                   type="text"
                   value={newDocTitle}
                   onChange={(e) => setNewDocTitle(e.target.value)}
-                  placeholder="عنوان مدرک جدید (مثلاً برگه ترخیصیه)..."
+                  placeholder={t.adminOrderDetail.docTitlePlaceholder}
                   className="flex-1 rounded-md bg-surface-subtle border border-line px-gutter-md py-gutter-xs font-body text-body-md text-ink focus:border-accent focus:outline-none"
                 />
                 <select
@@ -403,8 +438,8 @@ export function AdminOrderDetailScreen() {
                   <MaterialIcon name="upload_file" className="text-title-md text-brand" />
                   <span className="font-label text-label-sm text-ink-muted">
                     {selectedFile
-                      ? `فایل انتخاب‌شده (${selectedFile.sizeText})`
-                      : 'انتخاب فایل PDF یا تصویر (اختیاری، تا ۵ مگابایت)'}
+                      ? t.adminOrderDetail.fileSelected(selectedFile.sizeText)
+                      : t.adminOrderDetail.filePrompt}
                   </span>
                   <input
                     type="file"
@@ -418,15 +453,15 @@ export function AdminOrderDetailScreen() {
                   disabled={isMutating}
                   className="rounded-full bg-cta text-on-cta px-gutter-lg py-gutter-xs font-label text-label-sm shrink-0 whitespace-nowrap disabled:opacity-60"
                 >
-                  {isMutating ? 'در حال آپلود...' : 'ثبت و بارگذاری مدرک'}
+                  {isMutating ? t.common.uploading : t.adminOrderDetail.uploadDocBtn}
                 </button>
               </div>
             </form>
             {order.documents.length === 0 ? (
               <EmptyState
                 icon="description"
-                title="مدرکی برای این سفارش ثبت نشده است"
-                description="از فرم بالا برای بارگذاری فایل پیش‌فاکتور، بارنامه یا برگه ترخیص استفاده کنید."
+                title={t.adminOrderDetail.emptyDocsTitle}
+                description={t.adminOrderDetail.emptyDocsDesc}
               />
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
@@ -436,23 +471,27 @@ export function AdminOrderDetailScreen() {
                     className="rounded-md bg-surface-subtle border border-line p-gutter-md flex items-center justify-between gap-gutter-sm"
                   >
                     <div className="flex flex-col min-w-0">
-                      <span className="font-body text-body-md text-ink truncate">{doc.title}</span>
+                      <span className="font-body text-body-md text-ink truncate">
+                        {localizeText(doc.title)}
+                      </span>
                       <span className="font-label text-label-sm text-ink-muted tabular-nums">
-                        {doc.type} · {doc.fileSize} · {doc.uploadedAt}
+                        {doc.type} · {localizeText(doc.fileSize)} · {formatNumber(doc.uploadedAt)}
                       </span>
                     </div>
                     <div className="flex items-center gap-gutter-sm shrink-0">
                       <button
                         type="button"
-                        onClick={() => void downloadOrderDocument(order.id, doc.id, doc.title)}
+                        onClick={() =>
+                          void downloadOrderDocument(order.id, doc.id, localizeText(doc.title))
+                        }
                         className="font-label text-label-sm text-brand hover:underline whitespace-nowrap"
                       >
-                        دانلود
+                        {t.common.download}
                       </button>
                       <button
                         type="button"
                         disabled={isMutating}
-                        aria-label={`حذف ${doc.title}`}
+                        aria-label={`${t.common.delete} ${localizeText(doc.title)}`}
                         onClick={() => void deleteOrderDocument(order.id, doc.id)}
                         className="text-danger hover:opacity-80 disabled:opacity-50"
                       >
@@ -468,12 +507,12 @@ export function AdminOrderDetailScreen() {
 
         {activeTab === 'notifications' && (
           <section className="rounded-lg bg-surface-card border border-line card-elevated p-gutter-lg flex flex-col gap-gutter-md">
-            <h2 className="font-title text-title-md text-ink">اعلان‌های ارسال‌شده برای این سفارش</h2>
+            <h2 className="font-title text-title-md text-ink">{t.adminOrderDetail.notifsTitle}</h2>
             {orderNotifs.length === 0 ? (
               <EmptyState
                 icon="notifications_none"
-                title="هنوز اعلانی برای این سفارش ثبت نشده است"
-                description="پس از تغییر مرحله یا ثبت رویداد جدید، اعلان‌ها به صورت خودکار اینجا ثبت می‌شوند."
+                title={t.adminOrderDetail.emptyNotifsTitle}
+                description={t.adminOrderDetail.emptyNotifsDesc}
               />
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
@@ -482,10 +521,14 @@ export function AdminOrderDetailScreen() {
                     key={n.id}
                     className="rounded-md bg-surface-subtle border border-line p-gutter-md flex flex-col gap-gutter-xs"
                   >
-                    <span className="font-title text-label-lg text-ink">{n.title}</span>
-                    <p className="font-body text-body-md text-ink-muted">{n.message}</p>
+                    <span className="font-title text-label-lg text-ink">
+                      {localizeText(n.title)}
+                    </span>
+                    <p className="font-body text-body-md text-ink-muted">
+                      {localizeText(n.message)}
+                    </p>
                     <span className="font-label text-label-sm text-brand tabular-nums">
-                      {n.timestamp}
+                      {formatNumber(n.timestamp)}
                     </span>
                   </div>
                 ))}
@@ -496,7 +539,9 @@ export function AdminOrderDetailScreen() {
 
         {activeTab === 'payments' && (
           <section className="rounded-lg bg-surface-card border border-line card-elevated p-gutter-lg flex flex-col gap-gutter-md">
-            <h2 className="font-title text-title-md text-ink">وضعیت مالی و پرداخت‌ها</h2>
+            <h2 className="font-title text-title-md text-ink">
+              {t.adminOrderDetail.paymentsTitle}
+            </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
               {order.payments.map((pay) => (
                 <div
@@ -504,9 +549,11 @@ export function AdminOrderDetailScreen() {
                   className="rounded-md bg-surface-subtle border border-line p-gutter-md flex items-center justify-between gap-gutter-sm"
                 >
                   <div className="flex flex-col">
-                    <span className="font-body text-body-md text-ink">{pay.title}</span>
+                    <span className="font-body text-body-md text-ink">
+                      {localizeText(pay.title)}
+                    </span>
                     <span className="font-label text-label-sm text-ink-muted tabular-nums">
-                      {pay.amount} · {pay.date}
+                      {localizeText(pay.amount)} · {formatNumber(pay.date)}
                     </span>
                   </div>
                   <button
@@ -519,7 +566,7 @@ export function AdminOrderDetailScreen() {
                         : 'bg-warning text-on-warning'
                     }`}
                   >
-                    {pay.status === 'paid' ? 'تسویه‌شده' : 'در انتظار'}
+                    {pay.status === 'paid' ? t.common.paid : t.common.pending}
                   </button>
                 </div>
               ))}

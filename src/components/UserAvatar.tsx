@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useLanguage } from '../context/LanguageContext';
 
 interface UserAvatarProps {
   src?: string;
@@ -7,18 +8,20 @@ interface UserAvatarProps {
   className?: string;
 }
 
-function getPersianInitials(name: string): string {
+function getInitials(name: string, fallbackChar: string): string {
   const parts = name
     .trim()
     .split(/\s+/)
     .filter(Boolean);
-  if (parts.length === 0) return 'ک';
+  if (parts.length === 0) return fallbackChar;
   if (parts.length === 1) return parts[0].slice(0, 2);
   return `${parts[0][0] ?? ''} ${parts[1][0] ?? ''}`.trim();
 }
 
 export function UserAvatar({ src, name, size = 'md', className = '' }: UserAvatarProps) {
   const [failed, setFailed] = useState(false);
+  const { language } = useLanguage();
+  const fallbackChar = language === 'en' ? 'U' : language === 'ar' ? 'م' : 'ک';
 
   useEffect(() => {
     setFailed(false);
@@ -39,7 +42,7 @@ export function UserAvatar({ src, name, size = 'md', className = '' }: UserAvata
         aria-label={name}
         className={`${sizeMap[size]} rounded-full bg-surface-elevated border border-accent/60 text-brand font-title inline-flex items-center justify-center shrink-0 select-none ${className}`}
       >
-        {getPersianInitials(name)}
+        {getInitials(name, fallbackChar)}
       </span>
     );
   }

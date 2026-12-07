@@ -4,10 +4,20 @@ import { MaterialIcon, SafeImage } from '../components/MaterialIcon';
 import { PageHeader } from '../components/PageHeader';
 import { UserAvatar } from '../components/UserAvatar';
 import { useApp } from '../context/AppContext';
-import { CUSTOMS_LABELS, STAGE_TITLES, toPersianDigits } from '../utils/persian';
 
 export function OrderTrackingScreen() {
-  const { orders, selectedOrderId, navigate, goBack, downloadOrderDocument } = useApp();
+  const {
+    orders,
+    selectedOrderId,
+    navigate,
+    goBack,
+    downloadOrderDocument,
+    t,
+    formatNumber,
+    localizeText,
+    stageTitle,
+    customsLabel,
+  } = useApp();
   const [showOrderSelector, setShowOrderSelector] = useState(false);
 
   const order = orders.find((o) => o.id === selectedOrderId) ?? orders[0];
@@ -15,14 +25,14 @@ export function OrderTrackingScreen() {
   if (!order) {
     return (
       <div className="min-h-screen w-full bg-canvas flex flex-col pb-24 lg:pb-10">
-        <PageHeader title="جزئیات و پیگیری سفارش" onBack={goBack} showThemeToggle />
+        <PageHeader title={t.tracking.title} onBack={goBack} />
         <main className="px-page-margin lg:px-0 flex-1 flex items-center justify-center">
           <div className="w-full max-w-lg">
             <EmptyState
               icon="timeline"
-              title="سفارشی برای پیگیری یافت نشد"
-              description="در حال حاضر هیچ سفارش فعالی به حساب شما متصل نیست یا سفارش انتخاب‌شده حذف شده است."
-              actionLabel="بازگشت به داشبورد"
+              title={t.tracking.emptyTitle}
+              description={t.tracking.emptyDesc}
+              actionLabel={t.common.backToDashboard}
               onAction={() => navigate('dashboard')}
             />
           </div>
@@ -40,17 +50,16 @@ export function OrderTrackingScreen() {
   return (
     <div className="min-h-screen w-full bg-canvas flex flex-col justify-between pb-24 lg:pb-10">
       <PageHeader
-        title="جزئیات و پیگیری سفارش"
-        kicker="خط زمانی ۶ مرحله‌ای واردات"
+        title={t.tracking.title}
+        kicker={t.tracking.kicker}
         onBack={goBack}
-        backLabel="بازگشت به داشبورد"
-        showThemeToggle
+        backLabel={t.common.backToDashboard}
         actions={
           orders.length > 1 ? (
             <button
               type="button"
               onClick={() => setShowOrderSelector((v) => !v)}
-              aria-label="تغییر سفارش فعال"
+              aria-label={t.tracking.changeOrderAria}
               className={`inline-flex items-center justify-center w-10 h-10 lg:w-auto lg:px-gutter-lg lg:gap-gutter-xs rounded-full border transition-colors duration-state-change whitespace-nowrap ${
                 showOrderSelector
                   ? 'bg-cta text-on-cta border-cta'
@@ -58,7 +67,9 @@ export function OrderTrackingScreen() {
               }`}
             >
               <MaterialIcon name="tune" className="text-title-md" />
-              <span className="hidden lg:inline font-label text-label-sm">تغییر سفارش</span>
+              <span className="hidden lg:inline font-label text-label-sm">
+                {t.tracking.changeOrder}
+              </span>
             </button>
           ) : undefined
         }
@@ -69,7 +80,7 @@ export function OrderTrackingScreen() {
         {showOrderSelector && (
           <section className="rounded-lg bg-surface-card border border-accent card-elevated p-gutter-md flex flex-col gap-gutter-xs">
             <span className="font-label text-label-sm text-brand">
-              انتخاب سفارش برای رهگیری:
+              {t.tracking.selectOrderPrompt}
             </span>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-xs">
               {orders.map((o) => (
@@ -86,7 +97,7 @@ export function OrderTrackingScreen() {
                       : 'bg-surface-subtle text-ink hover:bg-surface-elevated'
                   }`}
                 >
-                  <span className="truncate">{o.vehicleModel}</span>
+                  <span className="truncate">{localizeText(o.vehicleModel)}</span>
                   <span className="bidi-ltr tabular-nums shrink-0">{o.id}</span>
                 </button>
               ))}
@@ -98,10 +109,10 @@ export function OrderTrackingScreen() {
         <section className="rounded-lg bg-surface-card border border-line card-elevated p-gutter-lg lg:p-gutter-xl flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
           <div className="flex flex-col gap-gutter-xs min-w-0">
             <h2 className="font-title text-title-lg lg:text-headline-md text-ink">
-              {order.vehicleModel}
+              {localizeText(order.vehicleModel)}
             </h2>
             <div className="flex flex-wrap items-center gap-1.5 font-label text-label-sm text-ink-muted tabular-nums">
-              <span>رنگ {order.vehicleColor}</span>
+              <span>{t.tracking.colorLabel(localizeText(order.vehicleColor))}</span>
               <span aria-hidden="true">·</span>
               <span className="bidi-ltr">{order.id}</span>
               <span aria-hidden="true">·</span>
@@ -111,13 +122,13 @@ export function OrderTrackingScreen() {
               <UserAvatar src={order.customerAvatarUrl} name={order.customerName} size="sm" />
               <div className="flex items-center gap-1.5 min-w-0">
                 <MaterialIcon name="verified" className="text-title-md shrink-0" />
-                <span className="truncate">خریدار تأییدشده: {order.customerName}</span>
+                <span className="truncate">{t.tracking.verifiedBuyer(order.customerName)}</span>
               </div>
             </div>
           </div>
           <SafeImage
             src={order.imageUrl}
-            alt={`${order.vehicleModel} ${order.vehicleColor}`}
+            alt={`${localizeText(order.vehicleModel)} ${localizeText(order.vehicleColor)}`}
             className="w-full sm:w-56 md:w-64 h-44 sm:h-36 md:h-40 object-cover rounded-md shrink-0 border border-line"
           />
         </section>
@@ -146,15 +157,17 @@ export function OrderTrackingScreen() {
                       <div className="flex-1 flex flex-col gap-gutter-xs">
                         <div className="flex items-center justify-between gap-gutter-sm">
                           <span className="font-title text-label-lg text-brand">
-                            {toPersianDigits(stageNum)}. {STAGE_TITLES[stageNum]} — مرحله جاری
+                            {formatNumber(stageNum)}. {stageTitle(stageNum)} —{' '}
+                            {t.tracking.currentStageSuffix}
                           </span>
                           <span className="font-label text-label-sm text-brand tabular-nums shrink-0">
-                            {log?.date ?? order.updatedAt}
+                            {formatNumber(log?.date ?? order.updatedAt)}
                           </span>
                         </div>
                         <span className="font-label text-label-sm text-ink-muted">
-                          {log?.note ??
-                            `${CUSTOMS_LABELS[order.customsStatus]} — در حال پیگیری و ثبت عملیات`}
+                          {log?.note
+                            ? localizeText(log.note)
+                            : t.tracking.defaultCurrentNote(customsLabel(order.customsStatus))}
                         </span>
                       </div>
                     </li>
@@ -169,20 +182,20 @@ export function OrderTrackingScreen() {
                           <MaterialIcon name="check" className="text-label-sm" />
                         </span>
                         {!isLast && (
-                          <span className="w-px h-6 border-r border-dashed border-line mt-1" />
+                          <span className="w-px h-6 border-s border-dashed border-line mt-1" />
                         )}
                       </div>
                       <div className="flex-1 flex items-center justify-between gap-gutter-sm">
                         <div className="flex flex-col">
                           <span className="font-title text-label-lg text-ink">
-                            {toPersianDigits(stageNum)}. {STAGE_TITLES[stageNum]}
+                            {formatNumber(stageNum)}. {stageTitle(stageNum)}
                           </span>
                           <span className="font-label text-label-sm text-ink-muted">
-                            {log?.actor ?? 'تأییدشده در سامانه'}
+                            {log?.actor ? localizeText(log.actor) : t.tracking.confirmedInSystem}
                           </span>
                         </div>
                         <span className="font-label text-label-sm text-ink-muted tabular-nums shrink-0">
-                          {log?.date ?? order.updatedAt}
+                          {formatNumber(log?.date ?? order.updatedAt)}
                         </span>
                       </div>
                     </li>
@@ -193,17 +206,19 @@ export function OrderTrackingScreen() {
                   <li key={stageNum} className="flex items-start gap-gutter-md">
                     <div className="flex flex-col items-center pt-1">
                       <span className="w-6 h-6 rounded-full bg-surface-subtle border border-line inline-flex items-center justify-center font-label text-label-sm text-ink-muted tabular-nums">
-                        {toPersianDigits(stageNum)}
+                        {formatNumber(stageNum)}
                       </span>
                       {!isLast && (
-                        <span className="w-px h-5 border-r border-dashed border-line mt-1" />
+                        <span className="w-px h-5 border-s border-dashed border-line mt-1" />
                       )}
                     </div>
                     <div className="flex-1 flex items-center justify-between gap-gutter-sm pt-0.5">
                       <span className="font-label text-label-lg text-ink-muted">
-                        {toPersianDigits(stageNum)}. {STAGE_TITLES[stageNum]}
+                        {formatNumber(stageNum)}. {stageTitle(stageNum)}
                       </span>
-                      <span className="font-label text-label-sm text-ink-muted">در انتظار</span>
+                      <span className="font-label text-label-sm text-ink-muted">
+                        {t.tracking.waiting}
+                      </span>
                     </div>
                   </li>
                 );
@@ -241,7 +256,7 @@ export function OrderTrackingScreen() {
                   <MaterialIcon name="shield" className="text-title-md" />
                 </span>
                 <span className="font-label text-label-sm text-brand">
-                  {CUSTOMS_LABELS[order.customsStatus]}
+                  {customsLabel(order.customsStatus)}
                 </span>
               </div>
               <div className="flex flex-col items-center gap-gutter-xs">
@@ -249,7 +264,7 @@ export function OrderTrackingScreen() {
                   <MaterialIcon name="event" className="text-title-md" />
                 </span>
                 <span className="font-label text-label-sm text-ink-muted tabular-nums">
-                  {order.updatedAt}
+                  {formatNumber(order.updatedAt)}
                 </span>
               </div>
             </div>
@@ -261,19 +276,19 @@ export function OrderTrackingScreen() {
             <section className="rounded-lg bg-surface-card border border-line card-elevated p-gutter-lg flex flex-col gap-gutter-md">
               <div className="flex items-center justify-between pb-gutter-sm border-b border-line">
                 <div className="flex flex-col">
-                  <span className="font-title text-title-md text-ink">مدارک سفارش</span>
+                  <span className="font-title text-title-md text-ink">
+                    {t.tracking.documentsTitle}
+                  </span>
                   <span className="font-label text-label-sm text-ink-muted">
-                    پیش‌فاکتور، بارنامه بین‌المللی، ترخیصیه
+                    {t.tracking.documentsSubtitle}
                   </span>
                 </div>
                 <span className="font-label text-label-sm text-brand tabular-nums">
-                  {toPersianDigits(order.documents.length)} فایل
+                  {t.tracking.filesCount(formatNumber(order.documents.length))}
                 </span>
               </div>
               {order.documents.length === 0 ? (
-                <p className="font-body text-body-md text-ink-muted">
-                  هنوز مدرکی برای این سفارش بارگذاری نشده است.
-                </p>
+                <p className="font-body text-body-md text-ink-muted">{t.tracking.noDocuments}</p>
               ) : (
                 <div className="flex flex-col gap-gutter-sm">
                   {order.documents.map((doc) => (
@@ -285,10 +300,10 @@ export function OrderTrackingScreen() {
                         />
                         <div className="flex flex-col min-w-0">
                           <span className="font-body text-body-md text-ink truncate">
-                            {doc.title}
+                            {localizeText(doc.title)}
                           </span>
                           <span className="font-label text-label-sm text-ink-muted tabular-nums">
-                            {doc.fileSize} · {doc.uploadedAt}
+                            {localizeText(doc.fileSize)} · {formatNumber(doc.uploadedAt)}
                           </span>
                         </div>
                       </div>
@@ -297,7 +312,7 @@ export function OrderTrackingScreen() {
                         onClick={() => handleDownloadDoc(doc.id, doc.title)}
                         className="font-label text-label-sm text-brand hover:underline shrink-0 whitespace-nowrap"
                       >
-                        دانلود ({doc.type})
+                        {t.tracking.downloadType(doc.type)}
                       </button>
                     </div>
                   ))}
@@ -308,18 +323,22 @@ export function OrderTrackingScreen() {
             {/* Payments Summary Card */}
             <section className="rounded-lg bg-surface-card border border-line card-elevated p-gutter-lg flex flex-col gap-gutter-md">
               <div className="flex items-center justify-between pb-gutter-sm border-b border-line">
-                <span className="font-title text-title-md text-ink">وضعیت مالی</span>
+                <span className="font-title text-title-md text-ink">
+                  {t.tracking.financialTitle}
+                </span>
                 <span className="font-label text-label-sm text-brand tabular-nums">
-                  {order.invoiceAmount}
+                  {localizeText(order.invoiceAmount)}
                 </span>
               </div>
               <div className="flex flex-col gap-gutter-sm">
                 {order.payments.map((pay) => (
                   <div key={pay.id} className="flex items-center justify-between gap-gutter-sm">
                     <div className="flex flex-col min-w-0">
-                      <span className="font-body text-body-md text-ink truncate">{pay.title}</span>
+                      <span className="font-body text-body-md text-ink truncate">
+                        {localizeText(pay.title)}
+                      </span>
                       <span className="font-label text-label-sm text-ink-muted tabular-nums">
-                        {pay.amount} · {pay.date}
+                        {localizeText(pay.amount)} · {formatNumber(pay.date)}
                       </span>
                     </div>
                     <span
@@ -331,7 +350,7 @@ export function OrderTrackingScreen() {
                         name={pay.status === 'paid' ? 'check_circle' : 'schedule'}
                         className="text-body-md"
                       />
-                      <span>{pay.status === 'paid' ? 'تسویه‌شده' : 'در انتظار'}</span>
+                      <span>{pay.status === 'paid' ? t.common.paid : t.common.pending}</span>
                     </span>
                   </div>
                 ))}
@@ -342,12 +361,12 @@ export function OrderTrackingScreen() {
               type="button"
               onClick={() =>
                 navigate('support', {
-                  prefillSupport: `پیگیری ترخیص گمرکی ${order.id}`,
+                  prefillSupport: t.tracking.supportPrefill(order.id),
                 })
               }
               className="w-full inline-flex items-center justify-center rounded-full bg-cta text-on-cta py-gutter-md px-gutter-xl font-label text-label-lg transition-opacity duration-state-change hover:opacity-90"
             >
-              <span>درخواست پشتیبانی برای این سفارش</span>
+              <span>{t.tracking.requestSupportBtn}</span>
             </button>
           </div>
         </div>
@@ -355,3 +374,4 @@ export function OrderTrackingScreen() {
     </div>
   );
 }
+

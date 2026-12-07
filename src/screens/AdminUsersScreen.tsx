@@ -7,7 +7,14 @@ import { UserAvatar } from '../components/UserAvatar';
 import { AVATAR_PRESETS } from '../constants/assets';
 import { useApp } from '../context/AppContext';
 import type { UserRole } from '../types';
-import { ROLE_LABELS, toPersianDigits } from '../utils/persian';
+
+const ALL_USER_ROLES: UserRole[] = [
+  'customer',
+  'admin',
+  'sales',
+  'dubai_agent',
+  'transport_operator',
+];
 
 export function AdminUsersScreen() {
   const {
@@ -22,6 +29,10 @@ export function AdminUsersScreen() {
     isMutating,
     goBack,
     showToast,
+    t,
+    formatNumber,
+    localizeText,
+    roleLabel,
   } = useApp();
   const [showAddModal, setShowAddModal] = useState(false);
   const [roleFilter, setRoleFilter] = useState<'all' | UserRole>('all');
@@ -53,20 +64,21 @@ export function AdminUsersScreen() {
     e.preventDefault();
     setFormError('');
     if (!name.trim() || !email.trim()) {
-      setFormError('نام و نام خانوادگی و ایمیل کاربر الزامی است.');
+      setFormError(t.adminUsers.errRequired);
       return;
     }
     if (password && password.length < 6) {
-      setFormError('در صورت وارد کردن رمز عبور اولیه، باید حداقل ۶ کاراکتر باشد.');
+      setFormError(t.adminUsers.errPassLength);
       return;
     }
+    const label = roleLabel(role);
     await createUser({
       name: name.trim(),
       email: email.trim(),
-      phone: phone.trim() || '۰۹۱۲۰۰۰۰۰۰۰',
+      phone: phone.trim() || '09120000000',
       role,
-      roleLabel: ROLE_LABELS[role],
-      subtitle: `${email.trim()} · ${ROLE_LABELS[role]}`,
+      roleLabel: label,
+      subtitle: `${email.trim()} · ${label}`,
       password: password || undefined,
       avatarUrl: avatarUrl || undefined,
     });
@@ -82,29 +94,30 @@ export function AdminUsersScreen() {
   const handleCopyInvite = async (code: string) => {
     try {
       await navigator.clipboard.writeText(code);
-      showToast('کد دعوت در حافظه کپی شد.');
+      showToast(t.adminUsers.toastInviteCopied);
     } catch {
-      showToast(`کد دعوت: ${code}`);
+      showToast(t.adminUsers.toastInviteCode(code));
     }
   };
 
   return (
     <div className="min-h-screen w-full bg-canvas flex flex-col justify-between pb-24 lg:pb-10">
       <PageHeader
-        title="مدیریت کاربران"
-        kicker="دسترسی‌ها و حساب‌های سامانه"
+        title={t.adminUsers.title}
+        kicker={t.adminUsers.kicker}
         onBack={goBack}
-        showThemeToggle
         actions={
           isSuperAdmin ? (
             <button
               type="button"
               onClick={openAddModal}
-              aria-label="افزودن کاربر جدید"
+              aria-label={t.adminUsers.newUserAria}
               className="inline-flex items-center justify-center w-10 h-10 lg:w-auto lg:px-gutter-lg lg:gap-gutter-xs rounded-full bg-cta text-on-cta hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
             >
               <MaterialIcon name="person_add" className="text-title-md" />
-              <span className="hidden lg:inline font-label text-label-sm">کاربر جدید</span>
+              <span className="hidden lg:inline font-label text-label-sm">
+                {t.adminUsers.newUserBtn}
+              </span>
             </button>
           ) : undefined
         }
@@ -115,11 +128,11 @@ export function AdminUsersScreen() {
           <section className="rounded-lg bg-surface-card border border-accent card-elevated p-gutter-lg flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
             <div className="flex flex-col gap-gutter-xs">
               <span className="font-title text-label-lg text-brand">
-                کد فعال‌سازی حساب برای{' '}
+                {t.adminUsers.inviteIssuedFor}{' '}
                 <span className="bidi-ltr text-ink">{lastInviteCode.email}</span>
               </span>
               <span className="font-body text-body-md text-ink-muted">
-                این کد را برای کاربر ارسال کنید تا از بخش «کد دعوت» صفحه ورود رمز عبور خود را تنظیم کند:
+                {t.adminUsers.inviteInstructions}
               </span>
             </div>
             <div className="flex items-center gap-gutter-sm shrink-0">
@@ -131,12 +144,12 @@ export function AdminUsersScreen() {
                 onClick={() => void handleCopyInvite(lastInviteCode.code)}
                 className="rounded-full bg-cta text-on-cta px-gutter-md py-gutter-xs font-label text-label-sm hover:opacity-90 transition-opacity"
               >
-                کپی کد
+                {t.adminUsers.copyCode}
               </button>
               <button
                 type="button"
                 onClick={clearLastInviteCode}
-                aria-label="بستن اعلان کد دعوت"
+                aria-label={t.adminUsers.closeInviteBanner}
                 className="w-9 h-9 rounded-full bg-surface-subtle border border-line inline-flex items-center justify-center text-ink-muted hover:text-ink transition-colors"
               >
                 <MaterialIcon name="close" className="text-title-md" />
@@ -147,27 +160,39 @@ export function AdminUsersScreen() {
 
         <section className="grid grid-cols-2 lg:grid-cols-4 gap-gutter-sm lg:gap-gutter-md">
           <div className="rounded-lg bg-surface-card border border-line card-elevated p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-xs">
-            <span className="font-label text-label-sm text-ink-muted">کل کاربران سامانه</span>
+            <span className="font-label text-label-sm text-ink-muted">
+              {t.adminUsers.totalUsers}
+            </span>
             <span className="font-headline text-title-lg lg:text-headline-md text-ink tabular-nums">
-              {toPersianDigits(activeUsersCount)} نفر
+              {t.adminUsers.usersUnit(formatNumber(activeUsersCount))}
             </span>
           </div>
           <div className="rounded-lg bg-surface-card border border-line card-elevated p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-xs">
-            <span className="font-label text-label-sm text-ink-muted">حساب‌های فعال‌شده</span>
+            <span className="font-label text-label-sm text-ink-muted">
+              {t.adminUsers.activatedAccounts}
+            </span>
             <span className="font-headline text-title-lg lg:text-headline-md text-brand tabular-nums">
-              {toPersianDigits(users.filter((u) => u.hasPassword).length)} حساب
+              {t.adminUsers.accountsUnit(formatNumber(users.filter((u) => u.hasPassword).length))}
             </span>
           </div>
           <div className="hidden lg:flex rounded-lg bg-surface-card border border-line card-elevated p-gutter-lg flex-col gap-gutter-xs">
-            <span className="font-label text-label-sm text-ink-muted">مشتریان ثبت‌شده</span>
+            <span className="font-label text-label-sm text-ink-muted">
+              {t.adminUsers.registeredCustomers}
+            </span>
             <span className="font-headline text-headline-md text-success tabular-nums">
-              {toPersianDigits(users.filter((u) => u.role === 'customer').length)} حساب
+              {t.adminUsers.accountsUnit(
+                formatNumber(users.filter((u) => u.role === 'customer').length)
+              )}
             </span>
           </div>
           <div className="hidden lg:flex rounded-lg bg-surface-card border border-line card-elevated p-gutter-lg flex-col gap-gutter-xs">
-            <span className="font-label text-label-sm text-ink-muted">تیم عملیات و مدیریت</span>
+            <span className="font-label text-label-sm text-ink-muted">
+              {t.adminUsers.opsTeam}
+            </span>
             <span className="font-headline text-headline-md text-warning tabular-nums">
-              {toPersianDigits(users.filter((u) => u.role !== 'customer').length)} کارشناس
+              {t.adminUsers.staffUnit(
+                formatNumber(users.filter((u) => u.role !== 'customer').length)
+              )}
             </span>
           </div>
         </section>
@@ -175,12 +200,12 @@ export function AdminUsersScreen() {
         {/* Role Filter Chips */}
         <div className="flex items-center gap-gutter-xs overflow-x-auto pb-gutter-xs">
           {[
-            { key: 'all' as const, label: 'همه نقش‌ها' },
-            { key: 'customer' as const, label: 'مشتری' },
-            { key: 'admin' as const, label: 'مدیر' },
-            { key: 'sales' as const, label: 'فروش' },
-            { key: 'dubai_agent' as const, label: 'نماینده دبی' },
-            { key: 'transport_operator' as const, label: 'حمل‌ونقل' },
+            { key: 'all' as const, label: t.adminUsers.allRoles },
+            { key: 'customer' as const, label: roleLabel('customer') },
+            { key: 'admin' as const, label: roleLabel('admin') },
+            { key: 'sales' as const, label: t.adminUsers.roleSalesShort },
+            { key: 'dubai_agent' as const, label: roleLabel('dubai_agent') },
+            { key: 'transport_operator' as const, label: t.adminUsers.roleTransportShort },
           ].map((f) => (
             <button
               key={f.key}
@@ -200,50 +225,53 @@ export function AdminUsersScreen() {
         {visibleUsers.length === 0 ? (
           <EmptyState
             icon="group"
-            title="کاربری با این نقش یافت نشد"
-            description="برای مشاهده همه حساب‌های کاربری، فیلتر نقش را بازنشانی کنید."
-            actionLabel="نمایش همه کاربران"
+            title={t.adminUsers.emptyTitle}
+            description={t.adminUsers.emptyDesc}
+            actionLabel={t.adminUsers.emptyAction}
             onAction={() => setRoleFilter('all')}
           />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-gutter-md">
             {visibleUsers.map((u) => {
               const isSelf = u.id === authUser?.id;
+              const displayName = localizeText(u.name);
               return (
                 <article
                   key={u.id}
                   className="rounded-lg bg-surface-card border border-line card-elevated p-gutter-lg flex items-center justify-between gap-gutter-sm hover:border-accent transition-colors"
                 >
                   <div className="flex items-center gap-gutter-sm min-w-0">
-                    <UserAvatar src={u.avatarUrl} name={u.name} size="md" />
+                    <UserAvatar src={u.avatarUrl} name={displayName} size="md" />
                     <div className="flex flex-col min-w-0 gap-gutter-xs">
                       <div className="flex items-center gap-gutter-xs min-w-0">
                         <span className="font-title text-title-md text-ink truncate">
-                          {u.name}
+                          {displayName}
                         </span>
                         {isSelf && (
                           <span className="font-label text-label-sm text-brand shrink-0">
-                            · شما
+                            · {t.common.you}
                           </span>
                         )}
                       </div>
-                      <span className="bidi-ltr font-label text-label-sm text-ink-muted truncate text-right">
+                      <span className="bidi-ltr font-label text-label-sm text-ink-muted truncate text-start">
                         {u.email}
                       </span>
                       <span className="font-label text-label-sm text-ink-muted tabular-nums">
-                        {u.hasPassword ? 'حساب فعال' : 'در انتظار فعال‌سازی'} ·{' '}
-                        <span className="bidi-ltr">{u.phone}</span>
+                        {u.hasPassword
+                          ? t.adminUsers.activeAccount
+                          : t.adminUsers.pendingActivation}{' '}
+                        · <span className="bidi-ltr">{formatNumber(u.phone)}</span>
                       </span>
                     </div>
                   </div>
                   <div className="flex items-center gap-gutter-xs shrink-0">
                     <select
-                      aria-label={`تغییر نقش ${u.name}`}
+                      aria-label={t.adminUsers.changeRoleAria(displayName)}
                       value={u.role}
                       disabled={!isSuperAdmin || isSelf || isMutating}
                       onChange={(e) => {
                         const nextRole = e.target.value as UserRole;
-                        void updateUserRole(u.id, nextRole, ROLE_LABELS[nextRole]);
+                        void updateUserRole(u.id, nextRole, roleLabel(nextRole));
                       }}
                       className={`px-gutter-md py-gutter-xs rounded-full font-label text-label-sm shrink-0 focus:outline-none cursor-pointer disabled:opacity-60 ${
                         u.role === 'admin'
@@ -253,9 +281,9 @@ export function AdminUsersScreen() {
                             : 'bg-surface-elevated border border-line text-ink'
                       }`}
                     >
-                      {Object.entries(ROLE_LABELS).map(([k, label]) => (
+                      {ALL_USER_ROLES.map((k) => (
                         <option key={k} value={k} className="bg-surface-card text-ink">
-                          {label}
+                          {roleLabel(k)}
                         </option>
                       ))}
                     </select>
@@ -263,7 +291,7 @@ export function AdminUsersScreen() {
                       <button
                         type="button"
                         disabled={isMutating}
-                        aria-label={`حذف کاربر ${u.name}`}
+                        aria-label={t.adminUsers.deleteUserAria(displayName)}
                         onClick={() => void deleteUser(u.id)}
                         className="w-9 h-9 rounded-full bg-danger/12 text-danger hover:bg-danger hover:text-on-danger inline-flex items-center justify-center transition-colors disabled:opacity-50"
                       >
@@ -281,14 +309,14 @@ export function AdminUsersScreen() {
       <Modal
         open={showAddModal}
         onClose={closeAddModal}
-        title="افزودن کاربر جدید"
-        subtitle="تعریف دسترسی مشتری یا همکار عملیاتی"
+        title={t.adminUsers.modalTitle}
+        subtitle={t.adminUsers.modalSubtitle}
         icon="person_add"
       >
         <form onSubmit={handleCreate} className="flex flex-col gap-gutter-md">
           <label className="flex flex-col gap-gutter-xs">
             <span className="font-label text-label-sm text-ink-muted">
-              نام و نام خانوادگی <span className="text-danger">*</span>
+              {t.adminUsers.nameLabel} <span className="text-danger">*</span>
             </span>
             <input
               type="text"
@@ -297,14 +325,14 @@ export function AdminUsersScreen() {
                 setName(e.target.value);
                 setFormError('');
               }}
-              placeholder="مثال: سارا کریمی"
+              placeholder={t.adminUsers.namePlaceholder}
               className="w-full rounded-md bg-surface-subtle border border-line px-gutter-lg py-gutter-sm font-body text-body-md text-ink focus:border-accent focus:outline-none"
             />
           </label>
 
           <label className="flex flex-col gap-gutter-xs">
             <span className="font-label text-label-sm text-ink-muted">
-              ایمیل <span className="text-danger">*</span>
+              {t.adminUsers.emailLabel} <span className="text-danger">*</span>
             </span>
             <input
               type="email"
@@ -321,7 +349,9 @@ export function AdminUsersScreen() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
             <label className="flex flex-col gap-gutter-xs">
-              <span className="font-label text-label-sm text-ink-muted">شماره موبایل</span>
+              <span className="font-label text-label-sm text-ink-muted">
+                {t.adminUsers.phoneLabel}
+              </span>
               <input
                 type="tel"
                 dir="ltr"
@@ -333,24 +363,26 @@ export function AdminUsersScreen() {
             </label>
 
             <label className="flex flex-col gap-gutter-xs">
-              <span className="font-label text-label-sm text-ink-muted">نقش کاربری</span>
+              <span className="font-label text-label-sm text-ink-muted">
+                {t.adminUsers.roleLabel}
+              </span>
               <select
                 value={role}
                 onChange={(e) => setRole(e.target.value as UserRole)}
                 className="w-full rounded-md bg-surface-subtle border border-line px-gutter-lg py-gutter-sm font-body text-body-md text-ink focus:border-accent focus:outline-none"
               >
-                <option value="customer">مشتری</option>
-                <option value="sales">کارشناس فروش</option>
-                <option value="dubai_agent">نماینده دبی</option>
-                <option value="transport_operator">اپراتور حمل</option>
-                <option value="admin">مدیر</option>
+                {ALL_USER_ROLES.map((r) => (
+                  <option key={r} value={r}>
+                    {roleLabel(r)}
+                  </option>
+                ))}
               </select>
             </label>
           </div>
 
           <label className="flex flex-col gap-gutter-xs">
             <span className="font-label text-label-sm text-ink-muted">
-              رمز عبور اولیه (اختیاری)
+              {t.adminUsers.initialPassLabel}
             </span>
             <input
               type="password"
@@ -360,28 +392,31 @@ export function AdminUsersScreen() {
                 setPassword(e.target.value);
                 setFormError('');
               }}
-              placeholder="در صورت خالی بودن، کد دعوت صادر می‌شود"
-              className="w-full rounded-md bg-surface-subtle border border-line px-gutter-lg py-gutter-sm font-body text-body-md text-ink text-left placeholder:text-right focus:border-accent focus:outline-none"
+              placeholder={t.adminUsers.initialPassPlaceholder}
+              className="w-full rounded-md bg-surface-subtle border border-line px-gutter-lg py-gutter-sm font-body text-body-md text-ink text-left placeholder:text-start focus:border-accent focus:outline-none"
             />
           </label>
 
           <div className="flex flex-col gap-gutter-xs">
-            <span className="font-label text-label-sm text-ink-muted">انتخاب تصویر پروفایل</span>
+            <span className="font-label text-label-sm text-ink-muted">
+              {t.adminUsers.chooseAvatar}
+            </span>
             <div className="flex items-center gap-gutter-sm flex-wrap">
-              {AVATAR_PRESETS.map((preset) => {
+              {AVATAR_PRESETS.map((preset, idx) => {
                 const active = avatarUrl === preset.url;
+                const avatarName = t.cars.avatarPrefix(formatNumber(idx + 1));
                 return (
                   <button
                     key={preset.url}
                     type="button"
                     onClick={() => setAvatarUrl(preset.url)}
-                    aria-label={preset.label}
+                    aria-label={avatarName}
                     aria-pressed={active}
                     className={`rounded-full p-0.5 border-2 transition-colors ${
                       active ? 'border-accent' : 'border-transparent hover:border-line'
                     }`}
                   >
-                    <UserAvatar src={preset.url} name={preset.label} size="md" />
+                    <UserAvatar src={preset.url} name={avatarName} size="md" />
                   </button>
                 );
               })}
@@ -395,7 +430,7 @@ export function AdminUsersScreen() {
                     : 'bg-surface-subtle border-line text-ink-muted hover:border-accent'
                 }`}
               >
-                بدون تصویر
+                {t.adminUsers.noAvatar}
               </button>
             </div>
           </div>
@@ -415,14 +450,14 @@ export function AdminUsersScreen() {
               disabled={isMutating}
               className="flex-1 rounded-full bg-cta text-on-cta py-gutter-sm px-gutter-lg font-label text-label-sm hover:opacity-90 transition-opacity disabled:opacity-60"
             >
-              {isMutating ? 'در حال ثبت...' : 'ثبت کاربر'}
+              {isMutating ? t.common.submitting : t.adminUsers.submitBtn}
             </button>
             <button
               type="button"
               onClick={closeAddModal}
               className="rounded-full bg-surface-elevated border border-line text-ink py-gutter-sm px-gutter-lg font-label text-label-sm hover:border-accent transition-colors"
             >
-              انصراف
+              {t.common.cancel}
             </button>
           </div>
         </form>

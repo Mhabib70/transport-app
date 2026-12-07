@@ -3,10 +3,20 @@ import { MaterialIcon, SafeImage } from '../components/MaterialIcon';
 import { PageHeader } from '../components/PageHeader';
 import { LUXURY_CAR_PRESETS } from '../constants/assets';
 import { useApp } from '../context/AppContext';
-import { getCurrentPersianDate, toPersianDigits } from '../utils/persian';
+import { getCurrentPersianDate } from '../utils/persian';
 
 export function AdminOrderNewScreen() {
-  const { createOrder, updateOrderDetails, editingOrderId, orders, isMutating, goBack } = useApp();
+  const {
+    createOrder,
+    updateOrderDetails,
+    editingOrderId,
+    orders,
+    isMutating,
+    goBack,
+    t,
+    formatNumber,
+    localizeText,
+  } = useApp();
   const [activeStep, setActiveStep] = useState<1 | 2 | 3>(1);
 
   const editingOrder = editingOrderId
@@ -19,20 +29,30 @@ export function AdminOrderNewScreen() {
   const [customerEmail, setCustomerEmail] = useState('');
   const [vehicleModel, setVehicleModel] = useState('');
   const [vin, setVin] = useState('');
-  const [invoiceAmount, setInvoiceAmount] = useState('۳۲۰,۰۰۰ درهم');
+  const [invoiceAmount, setInvoiceAmount] = useState(t.adminOrderNew.defaultInvoiceAmount);
   const [orderCode, setOrderCode] = useState(generateNextOrderCode);
   const [imageUrl, setImageUrl] = useState(LUXURY_CAR_PRESETS[0].url);
   const [formError, setFormError] = useState<string | null>(null);
+
+  const carPresetLabels = [
+    t.cars.landCruiser,
+    t.cars.lexusLx600,
+    t.cars.mercedesGle,
+    t.cars.porscheCayenne,
+    t.cars.rangeRover,
+  ];
 
   useEffect(() => {
     setFormError(null);
     setActiveStep(1);
     if (editingOrder) {
-      setCustomerName(editingOrder.customerName);
+      setCustomerName(localizeText(editingOrder.customerName));
       setCustomerEmail(editingOrder.customerEmail);
-      setVehicleModel(`${editingOrder.vehicleModel} — رنگ ${editingOrder.vehicleColor}`);
+      setVehicleModel(
+        `${localizeText(editingOrder.vehicleModel)} — ${localizeText(editingOrder.vehicleColor)}`
+      );
       setVin(editingOrder.vin);
-      setInvoiceAmount(editingOrder.invoiceAmount);
+      setInvoiceAmount(localizeText(editingOrder.invoiceAmount));
       setOrderCode(editingOrder.id);
       setImageUrl(editingOrder.imageUrl || LUXURY_CAR_PRESETS[0].url);
     } else {
@@ -40,24 +60,24 @@ export function AdminOrderNewScreen() {
       setCustomerEmail('');
       setVehicleModel('');
       setVin('');
-      setInvoiceAmount('۳۲۰,۰۰۰ درهم');
+      setInvoiceAmount(t.adminOrderNew.defaultInvoiceAmount);
       setOrderCode(`ORD-1403-${String(43 + orders.length).padStart(4, '0')}`);
       setImageUrl(LUXURY_CAR_PRESETS[0].url);
     }
-  }, [editingOrder?.id, orders.length]);
+  }, [editingOrder?.id, orders.length, t.adminOrderNew.defaultInvoiceAmount]);
 
   const validateStep = (step: 1 | 2 | 3): string | null => {
     if (step === 1) {
-      if (!customerName.trim()) return 'نام مشتری الزامی است.';
+      if (!customerName.trim()) return t.adminOrderNew.errCustomerName;
       if (!customerEmail.trim() || !customerEmail.includes('@'))
-        return 'ایمیل معتبر مشتری الزامی است.';
+        return t.adminOrderNew.errCustomerEmail;
     }
     if (step === 2) {
-      if (!vehicleModel.trim()) return 'مدل خودرو و سال ساخت الزامی است.';
-      if (!vin.trim()) return 'شماره شاسی (VIN) الزامی است.';
+      if (!vehicleModel.trim()) return t.adminOrderNew.errVehicleModel;
+      if (!vin.trim()) return t.adminOrderNew.errVin;
     }
     if (step === 3) {
-      if (!invoiceAmount.trim()) return 'مبلغ پیش‌فاکتور الزامی است.';
+      if (!invoiceAmount.trim()) return t.adminOrderNew.errInvoice;
     }
     return null;
   };
@@ -110,10 +130,13 @@ export function AdminOrderNewScreen() {
   return (
     <div className="min-h-screen w-full bg-canvas flex flex-col justify-between pb-24 lg:pb-10">
       <PageHeader
-        title={editingOrder ? `ویرایش سفارش ${editingOrder.id}` : 'ثبت سفارش جدید'}
-        kicker="تشکیل پرونده واردات خودرو"
+        title={
+          editingOrder
+            ? t.adminOrderNew.editTitle(editingOrder.id)
+            : t.adminOrderNew.createTitle
+        }
+        kicker={t.adminOrderNew.kicker}
         onBack={goBack}
-        showThemeToggle
       />
 
       <main className="px-page-margin lg:px-0 grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg flex-1 items-start">
@@ -121,9 +144,9 @@ export function AdminOrderNewScreen() {
           {/* Interactive 3-Step Form Wizard Indicator */}
           <div className="grid grid-cols-3 gap-gutter-sm">
             {[
-              { step: 1 as const, label: '۱. مشتری' },
-              { step: 2 as const, label: '۲. خودرو' },
-              { step: 3 as const, label: '۳. مالی' },
+              { step: 1 as const, label: t.adminOrderNew.step1Tab },
+              { step: 2 as const, label: t.adminOrderNew.step2Tab },
+              { step: 3 as const, label: t.adminOrderNew.step3Tab },
             ].map((item) => (
               <button
                 key={item.step}
@@ -151,13 +174,13 @@ export function AdminOrderNewScreen() {
             <div className="flex items-center justify-between">
               <h2 className="font-title text-title-md text-ink">
                 {activeStep === 1
-                  ? 'مرحله ۱: مشخصات مشتری'
+                  ? t.adminOrderNew.step1Title
                   : activeStep === 2
-                    ? 'مرحله ۲: مشخصات فنی خودرو'
-                    : 'مرحله ۳: اطلاعات مالی و کد پرونده'}
+                    ? t.adminOrderNew.step2Title
+                    : t.adminOrderNew.step3Title}
               </h2>
               <span className="font-label text-label-sm text-brand tabular-nums">
-                گام {toPersianDigits(activeStep)} از ۳
+                {t.adminOrderNew.stepCounter(formatNumber(activeStep))}
               </span>
             </div>
 
@@ -174,19 +197,23 @@ export function AdminOrderNewScreen() {
             {activeStep === 1 && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
                 <label className="flex flex-col gap-gutter-xs">
-                  <span className="font-label text-label-sm text-ink-muted">نام مشتری *</span>
+                  <span className="font-label text-label-sm text-ink-muted">
+                    {t.adminOrderNew.customerNameLabel}
+                  </span>
                   <input
                     type="text"
                     value={customerName}
                     onChange={(e) => setCustomerName(e.target.value)}
-                    placeholder="مثلاً: علی محمدی"
+                    placeholder={t.adminOrderNew.customerNamePlaceholder}
                     required
                     className="w-full rounded-md bg-surface-subtle border border-line px-gutter-lg py-gutter-sm font-body text-body-md text-ink placeholder:text-ink-muted/70 focus:border-accent focus:outline-none"
                   />
                 </label>
 
                 <label className="flex flex-col gap-gutter-xs">
-                  <span className="font-label text-label-sm text-ink-muted">ایمیل مشتری *</span>
+                  <span className="font-label text-label-sm text-ink-muted">
+                    {t.adminOrderNew.customerEmailLabel}
+                  </span>
                   <input
                     type="email"
                     dir="ltr"
@@ -205,13 +232,13 @@ export function AdminOrderNewScreen() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
                   <label className="flex flex-col gap-gutter-xs">
                     <span className="font-label text-label-sm text-ink-muted">
-                      مدل خودرو، سال و رنگ *
+                      {t.adminOrderNew.vehicleModelLabel}
                     </span>
                     <input
                       type="text"
                       value={vehicleModel}
                       onChange={(e) => setVehicleModel(e.target.value)}
-                      placeholder="تویوتا لندکروزر ۲۰۲۴ — رنگ سفید"
+                      placeholder={t.adminOrderNew.vehicleModelPlaceholder}
                       required
                       className="w-full rounded-md bg-surface-subtle border border-line px-gutter-lg py-gutter-sm font-body text-body-md text-ink placeholder:text-ink-muted/70 focus:border-accent focus:outline-none"
                     />
@@ -219,7 +246,7 @@ export function AdminOrderNewScreen() {
 
                   <label className="flex flex-col gap-gutter-xs">
                     <span className="font-label text-label-sm text-ink-muted">
-                      شماره شاسی (VIN) *
+                      {t.adminOrderNew.vinLabel}
                     </span>
                     <input
                       type="text"
@@ -235,18 +262,19 @@ export function AdminOrderNewScreen() {
 
                 <div className="flex flex-col gap-gutter-xs">
                   <span className="font-label text-label-sm text-ink-muted">
-                    انتخاب تصویر خودرو لوکس
+                    {t.adminOrderNew.selectCarImage}
                   </span>
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-gutter-xs">
-                    {LUXURY_CAR_PRESETS.map((preset) => {
+                    {LUXURY_CAR_PRESETS.map((preset, idx) => {
                       const active = imageUrl === preset.url;
+                      const label = carPresetLabels[idx] ?? preset.label;
                       return (
                         <button
                           key={preset.url}
                           type="button"
                           onClick={() => setImageUrl(preset.url)}
                           aria-pressed={active}
-                          className={`rounded-md border p-1.5 flex flex-col gap-1 text-right transition-colors ${
+                          className={`rounded-md border p-1.5 flex flex-col gap-1 text-start transition-colors ${
                             active
                               ? 'border-accent bg-surface-elevated'
                               : 'border-line bg-surface-subtle hover:border-accent/60'
@@ -254,11 +282,11 @@ export function AdminOrderNewScreen() {
                         >
                           <SafeImage
                             src={preset.url}
-                            alt={preset.label}
+                            alt={label}
                             className="w-full h-16 object-cover rounded-sm"
                           />
                           <span className="font-label text-[11px] text-ink truncate w-full">
-                            {preset.label}
+                            {label}
                           </span>
                         </button>
                       );
@@ -271,12 +299,14 @@ export function AdminOrderNewScreen() {
             {activeStep === 3 && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
                 <label className="flex flex-col gap-gutter-xs">
-                  <span className="font-label text-label-sm text-ink-muted">مبلغ پیش‌فاکتور *</span>
+                  <span className="font-label text-label-sm text-ink-muted">
+                    {t.adminOrderNew.invoiceAmountLabel}
+                  </span>
                   <input
                     type="text"
                     value={invoiceAmount}
                     onChange={(e) => setInvoiceAmount(e.target.value)}
-                    placeholder="۳۲۰,۰۰۰ درهم"
+                    placeholder={t.adminOrderNew.invoiceAmountPlaceholder}
                     required
                     className="w-full rounded-md bg-surface-subtle border border-line px-gutter-md py-gutter-sm font-body text-body-md text-ink tabular-nums placeholder:text-ink-muted/70 focus:border-accent focus:outline-none"
                   />
@@ -284,7 +314,8 @@ export function AdminOrderNewScreen() {
 
                 <label className="flex flex-col gap-gutter-xs">
                   <span className="font-label text-label-sm text-ink-muted">
-                    کد سفارش {editingOrder ? '(ثابت در حالت ویرایش)' : ''}
+                    {t.adminOrderNew.orderCodeLabel}{' '}
+                    {editingOrder ? t.adminOrderNew.orderCodeFixedNote : ''}
                   </span>
                   <input
                     type="text"
@@ -308,7 +339,7 @@ export function AdminOrderNewScreen() {
                   }}
                   className="rounded-full bg-surface-subtle border border-line text-ink py-gutter-md px-gutter-xl font-label text-label-sm hover:border-accent transition-colors whitespace-nowrap"
                 >
-                  مرحله قبل
+                  {t.adminOrderNew.prevStep}
                 </button>
               )}
 
@@ -318,7 +349,7 @@ export function AdminOrderNewScreen() {
                   onClick={handleNextStep}
                   className="flex-1 rounded-full bg-cta text-on-cta py-gutter-md px-gutter-xl font-label text-label-lg hover:opacity-90 transition-opacity whitespace-nowrap"
                 >
-                  ادامه به مرحله بعد
+                  {t.adminOrderNew.nextStep}
                 </button>
               ) : (
                 <button
@@ -328,10 +359,10 @@ export function AdminOrderNewScreen() {
                 >
                   <span>
                     {isMutating
-                      ? 'در حال ذخیره...'
+                      ? t.common.saving
                       : editingOrder
-                        ? 'ذخیره تغییرات سفارش'
-                        : 'ذخیره و ارسال دعوت‌نامه به مشتری'}
+                        ? t.adminOrderNew.saveChanges
+                        : t.adminOrderNew.saveAndInvite}
                   </span>
                 </button>
               )}
@@ -343,43 +374,45 @@ export function AdminOrderNewScreen() {
         <section className="lg:col-span-4 rounded-lg bg-surface-card border border-line card-elevated p-gutter-lg flex flex-col gap-gutter-md">
           <SafeImage
             src={imageUrl}
-            alt={vehicleModel || 'پیش‌نمایش خودرو'}
+            alt={vehicleModel || t.adminOrderNew.previewAlt}
             className="w-full h-36 object-cover rounded-md border border-line"
           />
 
           <div className="flex items-center justify-between">
             <div className="flex flex-col">
-              <span className="font-label text-label-sm text-ink-muted">پیش‌نمایش پرونده</span>
-              <span className="bidi-ltr font-title text-title-md text-ink tabular-nums text-right">
+              <span className="font-label text-label-sm text-ink-muted">
+                {t.adminOrderNew.previewTitle}
+              </span>
+              <span className="bidi-ltr font-title text-title-md text-ink tabular-nums text-start">
                 {orderCode || '—'}
               </span>
             </div>
             <span className="font-label text-label-sm text-brand tabular-nums">
-              {getCurrentPersianDate()}
+              {formatNumber(getCurrentPersianDate())}
             </span>
           </div>
 
           <div className="flex flex-col gap-gutter-xs pt-gutter-sm border-t border-line font-label text-label-sm">
             <div className="flex items-center justify-between">
-              <span className="text-ink-muted">مشتری:</span>
-              <span className="text-ink truncate">{customerName || 'وارد نشده'}</span>
+              <span className="text-ink-muted">{t.adminOrderNew.previewCustomer}</span>
+              <span className="text-ink truncate">{customerName || t.common.notEntered}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-ink-muted">خودرو:</span>
-              <span className="text-ink truncate">{vehicleModel || 'وارد نشده'}</span>
+              <span className="text-ink-muted">{t.adminOrderNew.previewVehicle}</span>
+              <span className="text-ink truncate">{vehicleModel || t.common.notEntered}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-ink-muted">شماره شاسی:</span>
+              <span className="text-ink-muted">{t.adminOrderNew.previewVin}</span>
               <span className="bidi-ltr text-ink tabular-nums truncate">{vin || '—'}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-ink-muted">پیش‌فاکتور:</span>
+              <span className="text-ink-muted">{t.adminOrderNew.previewInvoice}</span>
               <span className="text-brand tabular-nums">{invoiceAmount || '—'}</span>
             </div>
           </div>
 
           <p className="font-body text-body-md text-ink-muted pt-gutter-sm border-t border-line">
-            پس از ثبت نهایی، پرونده در مرحله «ثبت و تأیید سفارش» ایجاد شده و اعلان دعوت برای مشتری ارسال می‌شود.
+            {t.adminOrderNew.previewHint}
           </p>
         </section>
       </main>

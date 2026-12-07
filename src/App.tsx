@@ -8,6 +8,7 @@ import { AdminAuthModal } from './components/AdminAuthModal';
 import { BottomNav } from './components/BottomNav';
 import { ConfirmModal } from './components/ConfirmModal';
 import { DesktopSidebar } from './components/DesktopSidebar';
+import { FloatingUtilityDock } from './components/FloatingUtilityDock';
 import { LoadingSkeleton } from './components/LoadingSkeleton';
 import { MaterialIcon } from './components/MaterialIcon';
 import { MobileDrawer } from './components/MobileDrawer';
@@ -80,7 +81,7 @@ function AppContent() {
   return (
     <div
       className={`min-h-screen bg-canvas text-ink font-body ${
-        isLoginScreen ? '' : 'lg:pr-72'
+        isLoginScreen ? '' : 'lg:ps-72'
       }`}
     >
       {!isLoginScreen && <DesktopSidebar />}
@@ -88,13 +89,16 @@ function AppContent() {
       <div className="min-h-screen w-full flex flex-col">
         <div
           className={`w-full min-h-screen bg-canvas mx-auto ${
-            isLoginScreen ? 'max-w-7xl' : 'max-w-7xl lg:px-gutter-lg xl:px-section'
+            isLoginScreen
+              ? 'max-w-7xl md:pe-16'
+              : 'max-w-7xl md:pe-16 lg:ps-gutter-lg lg:pe-20 xl:ps-section xl:pe-24'
           }`}
         >
           {renderScreen()}
         </div>
       </div>
 
+      <FloatingUtilityDock />
       <BottomNav />
       <MobileDrawer />
       <AdminAuthModal />
@@ -104,7 +108,7 @@ function AppContent() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed top-4 inset-x-0 lg:right-72 z-50 flex justify-center px-page-margin pointer-events-none"
+          className="fixed top-4 inset-x-0 lg:start-72 z-50 flex justify-center px-page-margin pointer-events-none"
         >
           <div
             className={`pointer-events-auto flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded-full border shadow-xl font-label text-label-sm ${

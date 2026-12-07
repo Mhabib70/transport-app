@@ -12,11 +12,13 @@ export function SupportScreen() {
     isMutating,
     goBack,
     supportPrefillOrder,
+    t,
+    formatNumber,
+    localizeText,
   } = useApp();
-  const [subject, setSubject] = useState(
-    supportPrefillOrder || 'پیگیری ترخیص گمرکی ORD-1403-0042'
-  );
-  const [category, setCategory] = useState('امور گمرکی و ترخیص');
+
+  const [subject, setSubject] = useState(supportPrefillOrder || t.support.subjectDefault);
+  const [categoryIdx, setCategoryIdx] = useState<number>(0);
   const [description, setDescription] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
@@ -27,14 +29,20 @@ export function SupportScreen() {
     }
   }, [supportPrefillOrder]);
 
+  const selectedCategory = t.support.categories[categoryIdx] ?? t.support.categories[0];
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
     if (!subject.trim() || !description.trim()) {
-      setFormError('لطفاً موضوع و توضیحات تیکت را وارد کنید.');
+      setFormError(t.support.errRequired);
       return;
     }
-    createTicket({ subject: subject.trim(), category, description: description.trim() });
+    createTicket({
+      subject: subject.trim(),
+      category: selectedCategory,
+      description: description.trim(),
+    });
     setSubject('');
     setDescription('');
   };
@@ -42,16 +50,15 @@ export function SupportScreen() {
   return (
     <div className="min-h-screen w-full bg-canvas flex flex-col justify-between pb-24 lg:pb-10">
       <PageHeader
-        title="پشتیبانی مشتریان"
-        kicker="ثبت و پیگیری تیکت‌های تخصصی"
+        title={t.support.title}
+        kicker={t.support.kicker}
         onBack={goBack}
-        showThemeToggle
       />
 
       <main className="px-page-margin lg:px-0 grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl flex-1 items-start">
         {/* New Ticket Form */}
         <section className="lg:col-span-5 rounded-lg bg-surface-card border border-line card-elevated p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-md">
-          <h2 className="font-title text-title-md text-ink">ثبت تیکت جدید</h2>
+          <h2 className="font-title text-title-md text-ink">{t.support.newTicketTitle}</h2>
           <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-gutter-md">
             {formError && (
               <div
@@ -62,35 +69,43 @@ export function SupportScreen() {
               </div>
             )}
             <label className="flex flex-col gap-gutter-xs">
-              <span className="font-label text-label-sm text-ink-muted">موضوع *</span>
+              <span className="font-label text-label-sm text-ink-muted">
+                {t.support.subjectLabel}
+              </span>
               <input
                 type="text"
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
-                placeholder="پیگیری ترخیص گمرکی ORD-1403-0042"
+                placeholder={t.support.subjectDefault}
                 required
                 className="w-full rounded-md bg-surface-subtle border border-line px-gutter-lg py-gutter-sm font-body text-body-md text-ink placeholder:text-ink-muted/70 focus:border-accent focus:outline-none"
               />
             </label>
             <label className="flex flex-col gap-gutter-xs">
-              <span className="font-label text-label-sm text-ink-muted">دسته‌بندی</span>
+              <span className="font-label text-label-sm text-ink-muted">
+                {t.support.categoryLabel}
+              </span>
               <select
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
+                value={categoryIdx}
+                onChange={(e) => setCategoryIdx(Number(e.target.value))}
                 className="w-full rounded-md bg-surface-subtle border border-line px-gutter-lg py-gutter-sm font-body text-body-md text-ink focus:border-accent focus:outline-none"
               >
-                <option>امور گمرکی و ترخیص</option>
-                <option>حمل‌ونقل بین‌المللی و داخلی</option>
-                <option>مدارک و پیش‌فاکتور</option>
+                {t.support.categories.map((cat, idx) => (
+                  <option key={cat} value={idx}>
+                    {cat}
+                  </option>
+                ))}
               </select>
             </label>
             <label className="flex flex-col gap-gutter-xs">
-              <span className="font-label text-label-sm text-ink-muted">توضیحات *</span>
+              <span className="font-label text-label-sm text-ink-muted">
+                {t.support.descriptionLabel}
+              </span>
               <textarea
                 rows={4}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="توضیحات یا سوال خود را بنویسید..."
+                placeholder={t.support.descriptionPlaceholder}
                 required
                 className="w-full rounded-md bg-surface-subtle border border-line px-gutter-lg py-gutter-sm font-body text-body-md text-ink placeholder:text-ink-muted/70 focus:border-accent focus:outline-none"
               />
@@ -100,19 +115,19 @@ export function SupportScreen() {
               disabled={isMutating}
               className="w-full inline-flex items-center justify-center rounded-full bg-cta text-on-cta py-gutter-md px-gutter-xl font-label text-label-lg transition-opacity hover:opacity-90 disabled:opacity-60"
             >
-              <span>{isMutating ? 'در حال ارسال...' : 'ارسال تیکت پشتیبانی'}</span>
+              <span>{isMutating ? t.common.sending : t.support.submitBtn}</span>
             </button>
           </form>
         </section>
 
         {/* Previous Tickets */}
         <section className="lg:col-span-7 flex flex-col gap-gutter-md">
-          <h2 className="font-title text-title-md text-ink">تیکت‌های ثبت‌شده</h2>
+          <h2 className="font-title text-title-md text-ink">{t.support.previousTicketsTitle}</h2>
           {tickets.length === 0 ? (
             <EmptyState
               icon="support_agent"
-              title="هنوز تیکتی ثبت نشده است"
-              description="سوالات گمرکی، حمل‌ونقل یا مدارک خود را از طریق فرم کنار صفحه برای کارشناسان ارسال کنید."
+              title={t.support.emptyTitle}
+              description={t.support.emptyDesc}
             />
           ) : (
             tickets.map((tkt) => (
@@ -121,32 +136,40 @@ export function SupportScreen() {
                 className="rounded-lg bg-surface-card border border-line card-elevated p-gutter-lg flex flex-col gap-gutter-sm"
               >
                 <div className="flex items-center justify-between gap-gutter-sm">
-                  <span className="font-title text-label-lg text-ink">{tkt.subject}</span>
+                  <span className="font-title text-label-lg text-ink">
+                    {localizeText(tkt.subject)}
+                  </span>
                   <span
                     className={`font-label text-label-sm shrink-0 whitespace-nowrap ${
                       tkt.status === 'answered' ? 'text-success' : 'text-warning'
                     }`}
                   >
-                    {tkt.status === 'answered' ? 'پاسخ داده‌شده' : 'در حال بررسی'}
+                    {tkt.status === 'answered' ? t.support.statusAnswered : t.support.statusPending}
                   </span>
                 </div>
 
                 {/* Original Customer Question */}
-                <p className="font-body text-body-md text-ink-muted">{tkt.description}</p>
+                <p className="font-body text-body-md text-ink-muted">
+                  {localizeText(tkt.description)}
+                </p>
 
                 {/* Specialist Reply Shown Alongside Original Question */}
                 {tkt.response && (
                   <div className="rounded-md bg-surface-subtle border border-line p-gutter-md flex flex-col gap-gutter-xs">
-                    <span className="font-label text-label-sm text-brand">پاسخ کارشناس پشتیبانی</span>
-                    <p className="font-body text-body-md text-ink">{tkt.response}</p>
+                    <span className="font-label text-label-sm text-brand">
+                      {t.support.specialistReplyTitle}
+                    </span>
+                    <p className="font-body text-body-md text-ink">{localizeText(tkt.response)}</p>
                   </div>
                 )}
 
                 <div className="flex items-center justify-between pt-gutter-xs border-t border-line">
                   <span className="font-label text-label-sm text-ink-muted tabular-nums">
-                    {tkt.createdAt}
+                    {formatNumber(tkt.createdAt)}
                   </span>
-                  <span className="font-label text-label-sm text-ink-muted">{tkt.category}</span>
+                  <span className="font-label text-label-sm text-ink-muted">
+                    {localizeText(tkt.category)}
+                  </span>
                 </div>
 
                 {userRole === 'admin' && (
@@ -157,7 +180,7 @@ export function SupportScreen() {
                       onChange={(e) =>
                         setReplyDrafts((prev) => ({ ...prev, [tkt.id]: e.target.value }))
                       }
-                      placeholder="نوشتن پاسخ کارشناس..."
+                      placeholder={t.support.replyPlaceholder}
                       className="flex-1 rounded-md bg-surface-subtle border border-line px-gutter-md py-gutter-xs font-body text-body-md text-ink focus:border-accent focus:outline-none"
                     />
                     <button
@@ -169,7 +192,7 @@ export function SupportScreen() {
                       }}
                       className="rounded-full bg-cta text-on-cta px-gutter-md py-gutter-xs font-label text-label-sm shrink-0 whitespace-nowrap disabled:opacity-60"
                     >
-                      ارسال پاسخ
+                      {t.support.sendReply}
                     </button>
                   </div>
                 )}
@@ -181,3 +204,4 @@ export function SupportScreen() {
     </div>
   );
 }
+

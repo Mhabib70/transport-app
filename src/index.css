@@ -217,6 +217,14 @@
     scroll-behavior: smooth;
   }
 
+  html[lang="en"] {
+    --font-display: "Inter", "Vazirmatn", sans-serif;
+    --font-headline: "Inter", "Vazirmatn", sans-serif;
+    --font-title: "Inter", "Vazirmatn", sans-serif;
+    --font-body: "Inter", "Vazirmatn", sans-serif;
+    --font-label: "Inter", "Vazirmatn", sans-serif;
+  }
+
   button,
   [role="button"],
   a,

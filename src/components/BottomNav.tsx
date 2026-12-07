@@ -11,7 +11,8 @@ interface NavItem {
 }
 
 export function BottomNav() {
-  const { currentScreen, navigate, userRole, notifications, setMobileDrawerOpen } = useApp();
+  const { currentScreen, navigate, userRole, notifications, setMobileDrawerOpen, t, formatNumber } =
+    useApp();
   const unreadCount = notifications.filter((n) => !n.read).length;
 
   if (currentScreen === 'login' || currentScreen === 'not-found') {
@@ -21,8 +22,8 @@ export function BottomNav() {
   const isAdminDock = userRole === 'admin' || currentScreen.startsWith('admin-');
 
   const customerItems: NavItem[] = [
-    { id: 'dashboard', label: 'داشبورد', icon: 'home' },
-    { id: 'orders', label: 'سفارش‌ها', icon: 'directions_car' },
+    { id: 'dashboard', label: t.nav.dashboardShort, icon: 'home' },
+    { id: 'orders', label: t.nav.ordersShort, icon: 'directions_car' },
     {
       id:
         currentScreen === 'notifications'
@@ -32,10 +33,10 @@ export function BottomNav() {
             : 'order-tracking',
       label:
         currentScreen === 'notifications'
-          ? 'اعلان‌ها'
+          ? t.nav.notifications
           : currentScreen === 'support'
-            ? 'پشتیبانی'
-            : 'پیگیری',
+            ? t.nav.supportShort
+            : t.nav.trackingShort,
       icon:
         currentScreen === 'notifications'
           ? 'notifications'
@@ -44,31 +45,32 @@ export function BottomNav() {
             : 'timeline',
       matchScreens: ['order-tracking', 'notifications', 'support'],
     },
-    { id: 'profile', label: 'پروفایل', icon: 'person' },
+    { id: 'profile', label: t.nav.profileShort, icon: 'person' },
   ];
 
   const adminItems: NavItem[] = [
-    { id: 'admin-dashboard', label: 'داشبورد', icon: 'dashboard' },
+    { id: 'admin-dashboard', label: t.nav.dashboardShort, icon: 'dashboard' },
     {
       id: 'admin-orders',
-      label: 'سفارشات',
+      label: t.nav.adminOrdersShort,
       icon: 'list_alt',
       matchScreens: ['admin-orders', 'admin-order-detail', 'admin-order-new'],
     },
-    { id: 'admin-shipments', label: 'محموله‌ها', icon: 'local_shipping' },
+    { id: 'admin-shipments', label: t.nav.adminShipmentsShort, icon: 'local_shipping' },
     {
       id: 'admin-settings',
-      label: 'تنظیمات',
+      label: t.nav.adminSettingsShort,
       icon: 'settings',
       matchScreens: ['admin-settings', 'admin-users', 'admin-reports'],
     },
   ];
 
   const items = isAdminDock ? adminItems : customerItems;
+  const formattedUnread = formatNumber(unreadCount);
 
   return (
     <nav
-      aria-label={isAdminDock ? 'ناوبری مدیریت' : 'ناوبری اصلی'}
+      aria-label={isAdminDock ? t.nav.adminNav : t.nav.mainNav}
       className="lg:hidden fixed bottom-3 inset-x-0 z-30 flex justify-center px-page-margin pointer-events-none"
     >
       <div className="pointer-events-auto flex items-center gap-gutter-xs p-1.5 rounded-full bg-surface-card border border-line shadow-xl">
@@ -108,15 +110,16 @@ export function BottomNav() {
         <button
           type="button"
           onClick={() => setMobileDrawerOpen(true)}
-          aria-label={unreadCount > 0 ? `منوی کامل (${unreadCount} اعلان خوانده‌نشده)` : 'منوی کامل'}
+          aria-label={unreadCount > 0 ? t.nav.unreadCountLabel(formattedUnread) : t.nav.fullMenu}
           className="relative inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface-subtle text-brand border border-line hover:border-accent transition-colors duration-state-change shrink-0"
         >
           <MaterialIcon name="menu" className="text-title-md" />
           {unreadCount > 0 && (
-            <span className="sr-only">{unreadCount} اعلان خوانده‌نشده</span>
+            <span className="sr-only">{t.nav.unreadSrOnly(formattedUnread)}</span>
           )}
         </button>
       </div>
     </nav>
   );
 }
+

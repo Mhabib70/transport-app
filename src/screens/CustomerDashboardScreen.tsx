@@ -4,12 +4,7 @@ import { MaterialIcon, SafeImage } from '../components/MaterialIcon';
 import { UserAvatar } from '../components/UserAvatar';
 import { HERO_CAR_IMAGE } from '../constants/assets';
 import { useApp } from '../context/AppContext';
-import {
-  getCurrentPersianDate,
-  getStagePercentage,
-  STAGE_SHORT_LABELS,
-  toPersianDigits,
-} from '../utils/persian';
+import { getCurrentPersianDate, getStagePercentage } from '../utils/persian';
 
 export function CustomerDashboardScreen() {
   const {
@@ -19,9 +14,11 @@ export function CustomerDashboardScreen() {
     navigate,
     trackOrderByQuery,
     currentUserName,
-    switchPortalRole,
-    theme,
-    toggleTheme,
+    t,
+    isRtl,
+    formatNumber,
+    localizeText,
+    stageShort,
   } = useApp();
 
   const [quickQuery, setQuickQuery] = useState(orders[0]?.id ?? '');
@@ -52,7 +49,7 @@ export function CustomerDashboardScreen() {
         <div className="absolute inset-x-0 top-0 h-56 lg:h-64 overflow-hidden pointer-events-none">
           <SafeImage
             src={HERO_CAR_IMAGE}
-            alt="نمای خودرو وارداتی"
+            alt={t.dashboard.heroAlt}
             className="w-full h-full object-cover opacity-20 dark:opacity-45"
           />
           <div className="absolute inset-0 bg-gradient-to-b from-canvas/45 via-canvas/85 to-canvas" />
@@ -60,51 +57,24 @@ export function CustomerDashboardScreen() {
 
         <header className="relative z-10 flex items-center justify-between gap-gutter-sm px-page-margin lg:px-0 pt-gutter-xl pb-gutter-md">
           <span className="font-headline text-title-lg lg:text-headline-md text-ink truncate">
-            رهگیری واردات خودرو
+            {t.appShortName}
           </span>
-          <div className="flex items-center gap-gutter-xs sm:gap-gutter-sm shrink-0">
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label={theme === 'dark' ? 'حالت روشن' : 'حالت تیره'}
-              title={theme === 'dark' ? 'حالت روشن' : 'حالت تیره'}
-              className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-card border border-line card-elevated text-brand transition-colors duration-state-change hover:border-accent shrink-0"
-            >
-              <MaterialIcon name={theme === 'dark' ? 'light_mode' : 'dark_mode'} className="text-title-md" />
-            </button>
-            <button
-              type="button"
-              onClick={() => switchPortalRole('admin')}
-              aria-label="پنل مدیریت"
-              title="ورود به پنل مدیریت"
-              className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-card border border-line card-elevated text-brand transition-colors duration-state-change hover:border-accent shrink-0"
-            >
-              <MaterialIcon name="admin_panel_settings" className="text-title-md" />
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('orders')}
-              aria-label="جستجوی سفارش"
-              className="inline-flex items-center justify-center w-10 h-10 lg:w-auto lg:px-gutter-lg lg:gap-gutter-xs rounded-full bg-surface-card border border-line card-elevated text-ink transition-colors duration-state-change hover:border-accent whitespace-nowrap shrink-0"
-            >
-              <MaterialIcon name="search" className="text-title-md" />
-              <span className="hidden lg:inline font-label text-label-sm">جستجوی سفارش‌ها</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('notifications')}
-              aria-label="اعلان‌ها"
-              className="relative inline-flex items-center justify-center w-10 h-10 lg:w-auto lg:px-gutter-lg lg:gap-gutter-xs rounded-full bg-surface-card border border-line card-elevated text-ink transition-colors duration-state-change hover:border-accent whitespace-nowrap shrink-0"
-            >
-              <MaterialIcon name="notifications" className="text-title-md" />
-              <span className="hidden lg:inline font-label text-label-sm">اعلان‌ها</span>
-              {unreadCount > 0 && (
-                <span className="font-label text-label-sm text-warning tabular-nums">
-                  {toPersianDigits(unreadCount)}
-                </span>
-              )}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => navigate('notifications')}
+            aria-label={t.nav.notifications}
+            className="relative inline-flex items-center justify-center w-10 h-10 lg:w-auto lg:px-gutter-lg lg:gap-gutter-xs rounded-full bg-surface-card border border-line card-elevated text-ink transition-colors duration-state-change hover:border-accent whitespace-nowrap shrink-0"
+          >
+            <MaterialIcon name="notifications" className="text-title-md" />
+            <span className="hidden lg:inline font-label text-label-sm">
+              {t.nav.notifications}
+            </span>
+            {unreadCount > 0 && (
+              <span className="font-label text-label-sm text-warning tabular-nums">
+                {formatNumber(unreadCount)}
+              </span>
+            )}
+          </button>
         </header>
 
         {/* Greeting Banner */}
@@ -112,12 +82,12 @@ export function CustomerDashboardScreen() {
           <UserAvatar src={authUser?.avatarUrl} name={currentUserName} size="lg" />
           <div className="flex flex-col min-w-0">
             <h1 className="font-headline text-display-lg-mobile lg:text-display-lg text-ink mb-gutter-xs text-balance">
-              سلام، {currentUserName}
+              {t.dashboard.greeting(currentUserName)}
             </h1>
             <p className="font-body text-body-md lg:text-body-lg text-ink-muted tabular-nums">
               {orders.length > 0
-                ? `${toPersianDigits(orders.length)} سفارش ثبت‌شده در مسیر واردات از دبی به ایران`
-                : 'هنوز سفارشی برای حساب شما ثبت نشده است'}
+                ? t.dashboard.registeredOrdersSummary(formatNumber(orders.length))
+                : t.dashboard.noOrdersSummary}
             </p>
           </div>
         </section>
@@ -136,9 +106,11 @@ export function CustomerDashboardScreen() {
                     <MaterialIcon name="directions_boat" className="text-title-md" />
                   </span>
                   <div className="flex flex-col">
-                    <span className="font-label text-label-sm text-on-cta-muted">مبدأ ارسال</span>
+                    <span className="font-label text-label-sm text-on-cta-muted">
+                      {t.dashboard.originLabel}
+                    </span>
                     <span className="font-title text-title-md text-on-cta">
-                      دبی، امارات متحده عربی
+                      {t.dashboard.originValue}
                     </span>
                   </div>
                 </div>
@@ -153,7 +125,7 @@ export function CustomerDashboardScreen() {
                     htmlFor="quick-vin-input"
                     className="font-label text-label-sm text-on-cta-muted"
                   >
-                    شماره شاسی (VIN) یا کد سفارش
+                    {t.dashboard.vinOrOrderLabel}
                   </label>
                   <div className="flex items-center gap-gutter-xs">
                     <input
@@ -172,7 +144,7 @@ export function CustomerDashboardScreen() {
                       <button
                         type="button"
                         onClick={() => setQuickQuery('')}
-                        aria-label="پاک کردن عبارت"
+                        aria-label={t.common.clearText}
                         className="text-on-cta-muted hover:text-on-cta transition-colors shrink-0"
                       >
                         <MaterialIcon name="close" className="text-body-md" />
@@ -187,13 +159,13 @@ export function CustomerDashboardScreen() {
               <div className="flex items-center gap-gutter-xs">
                 <MaterialIcon name="calendar_today" className="text-title-md text-on-cta-muted" />
                 <span className="font-label text-label-sm text-on-cta tabular-nums">
-                  {getCurrentPersianDate()}
+                  {formatNumber(getCurrentPersianDate())}
                 </span>
               </div>
               <div className="flex items-center gap-gutter-xs">
                 <MaterialIcon name="directions_car" className="text-title-md text-on-cta-muted" />
                 <span className="font-label text-label-sm text-on-cta tabular-nums">
-                  {toPersianDigits(orders.length)} خودروی ثبت‌شده
+                  {t.dashboard.registeredCars(formatNumber(orders.length))}
                 </span>
               </div>
             </div>
@@ -203,7 +175,7 @@ export function CustomerDashboardScreen() {
               onClick={() => trackOrderByQuery(quickQuery)}
               className="w-full inline-flex items-center justify-center rounded-full bg-on-cta text-cta py-gutter-md px-gutter-xl font-label text-label-lg transition-opacity duration-state-change hover:opacity-90"
             >
-              <span>پیگیری سفارش</span>
+              <span>{t.dashboard.trackOrderBtn}</span>
             </button>
           </section>
 
@@ -211,31 +183,37 @@ export function CustomerDashboardScreen() {
           <section className="lg:col-span-7 rounded-lg bg-surface-card border border-line card-elevated p-gutter-lg lg:p-gutter-xl flex flex-col justify-between gap-gutter-md">
             <div className="flex items-center justify-between gap-gutter-sm">
               <h2 className="font-title text-title-md lg:text-title-lg text-ink">
-                خلاصه وضعیت ناوگان شما
+                {t.dashboard.fleetSummaryTitle}
               </h2>
               <span className="font-label text-label-sm text-success tabular-nums">
-                {toPersianDigits(avgProgress)}٪ پیشرفت کل
+                {t.dashboard.totalProgress(formatNumber(avgProgress))}
               </span>
             </div>
 
             <div className="grid grid-cols-3 gap-gutter-sm lg:gap-gutter-md text-center">
               <div className="rounded-md bg-surface-subtle border border-line p-gutter-sm lg:p-gutter-lg flex flex-col gap-gutter-xs">
                 <span className="font-headline text-title-lg lg:text-headline-md text-warning tabular-nums">
-                  {toPersianDigits(inCustomsCount)}
+                  {formatNumber(inCustomsCount)}
                 </span>
-                <span className="font-label text-label-sm text-ink-muted">در گمرک</span>
+                <span className="font-label text-label-sm text-ink-muted">
+                  {t.dashboard.inCustoms}
+                </span>
               </div>
               <div className="rounded-md bg-surface-subtle border border-line p-gutter-sm lg:p-gutter-lg flex flex-col gap-gutter-xs">
                 <span className="font-headline text-title-lg lg:text-headline-md text-brand tabular-nums">
-                  {toPersianDigits(inTransitCount)}
+                  {formatNumber(inTransitCount)}
                 </span>
-                <span className="font-label text-label-sm text-ink-muted">حمل داخلی</span>
+                <span className="font-label text-label-sm text-ink-muted">
+                  {t.dashboard.inTransit}
+                </span>
               </div>
               <div className="rounded-md bg-surface-subtle border border-line p-gutter-sm lg:p-gutter-lg flex flex-col gap-gutter-xs">
                 <span className="font-headline text-title-lg lg:text-headline-md text-success tabular-nums">
-                  {toPersianDigits(deliveredCount)}
+                  {formatNumber(deliveredCount)}
                 </span>
-                <span className="font-label text-label-sm text-ink-muted">تحویل‌شده</span>
+                <span className="font-label text-label-sm text-ink-muted">
+                  {t.dashboard.delivered}
+                </span>
               </div>
             </div>
 
@@ -244,13 +222,13 @@ export function CustomerDashboardScreen() {
                 <button
                   type="button"
                   onClick={() => navigate('notifications')}
-                  className="flex items-center justify-between gap-gutter-sm text-right hover:opacity-85 transition-opacity"
+                  className="flex items-center justify-between gap-gutter-sm text-start hover:opacity-85 transition-opacity"
                 >
                   <span className="font-label text-label-sm text-ink truncate">
-                    آخرین اعلان: {latestNotif.title}
+                    {t.dashboard.latestNotif(localizeText(latestNotif.title))}
                   </span>
                   <span className="font-label text-label-sm text-warning tabular-nums shrink-0">
-                    {latestNotif.timestamp}
+                    {formatNumber(latestNotif.timestamp)}
                   </span>
                 </button>
               )}
@@ -260,14 +238,14 @@ export function CustomerDashboardScreen() {
                   onClick={() => navigate('support')}
                   className="rounded-full bg-surface-subtle border border-line px-gutter-lg py-gutter-xs font-label text-label-sm text-ink hover:border-accent transition-colors whitespace-nowrap"
                 >
-                  ارسال تیکت پشتیبانی
+                  {t.dashboard.sendSupportTicket}
                 </button>
                 <button
                   type="button"
                   onClick={() => navigate('profile')}
                   className="rounded-full bg-surface-subtle border border-line px-gutter-lg py-gutter-xs font-label text-label-sm text-brand hover:border-accent transition-colors whitespace-nowrap"
                 >
-                  تنظیمات ربات بله
+                  {t.dashboard.baleSettings}
                 </button>
               </div>
             </div>
@@ -277,14 +255,16 @@ export function CustomerDashboardScreen() {
         {/* Active Orders Section */}
         <section className="flex flex-col gap-gutter-md">
           <div className="flex items-center justify-between">
-            <h2 className="font-headline text-title-lg text-ink">سفارش‌های فعال</h2>
+            <h2 className="font-headline text-title-lg text-ink">
+              {t.dashboard.activeOrdersTitle}
+            </h2>
             {orders.length > 0 && (
               <button
                 type="button"
                 onClick={() => navigate('orders')}
                 className="font-label text-label-sm text-ink-muted hover:text-brand transition-colors duration-state-change"
               >
-                مشاهده همه
+                {t.dashboard.viewAll}
               </button>
             )}
           </div>
@@ -292,16 +272,16 @@ export function CustomerDashboardScreen() {
           {orders.length === 0 ? (
             <EmptyState
               icon="directions_car"
-              title="سفارش فعالی برای نمایش وجود ندارد"
-              description="پس از ثبت سفارش توسط کارشناس فروش، پرونده واردات و خط زمانی ۶ مرحله‌ای خودرو در این بخش نمایش داده می‌شود."
-              actionLabel="ارتباط با پشتیبانی"
+              title={t.dashboard.emptyTitle}
+              description={t.dashboard.emptyDesc}
+              actionLabel={t.dashboard.emptyAction}
               onAction={() => navigate('support')}
             />
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-gutter-md">
               {(activeOrders.length > 0 ? activeOrders : orders).slice(0, 6).map((order) => {
                 const pct = getStagePercentage(order.currentStage);
-                const stageLabel = STAGE_SHORT_LABELS[order.currentStage] ?? 'در جریان';
+                const stageLabel = stageShort(order.currentStage) || t.dashboard.inProgressFallback;
                 const statusColor =
                   order.currentStage === 6
                     ? 'text-success'
@@ -314,20 +294,20 @@ export function CustomerDashboardScreen() {
                     key={order.id}
                     type="button"
                     onClick={() => navigate('order-tracking', { orderId: order.id })}
-                    className="text-right rounded-lg bg-surface-card border border-line card-elevated p-gutter-lg flex flex-col justify-between gap-gutter-md transition-colors duration-state-change hover:border-accent"
+                    className="text-start rounded-lg bg-surface-card border border-line card-elevated p-gutter-lg flex flex-col justify-between gap-gutter-md transition-colors duration-state-change hover:border-accent"
                   >
                     <SafeImage
                       src={order.imageUrl}
-                      alt={order.vehicleModel}
+                      alt={localizeText(order.vehicleModel)}
                       className="w-full h-36 object-cover rounded-md border border-line"
                     />
                     <div className="flex items-start justify-between gap-gutter-sm w-full">
                       <div className="flex flex-col gap-gutter-xs min-w-0">
                         <h3 className="font-title text-title-md text-ink truncate">
-                          {order.vehicleModel}
+                          {localizeText(order.vehicleModel)}
                         </h3>
                         <div className="flex items-center gap-1.5 font-label text-label-sm text-ink-muted tabular-nums truncate">
-                          <span>{order.vehicleColor}</span>
+                          <span>{localizeText(order.vehicleColor)}</span>
                           <span aria-hidden="true">·</span>
                           <span className="bidi-ltr">{order.id}</span>
                         </div>
@@ -353,9 +333,11 @@ export function CustomerDashboardScreen() {
                     <div className="flex flex-col gap-gutter-xs w-full">
                       <div className="flex items-center justify-between text-label-sm font-label">
                         <span className="text-ink-muted tabular-nums">
-                          مرحله {toPersianDigits(order.currentStage)} از ۶
+                          {t.dashboard.stageOfSix(formatNumber(order.currentStage))}
                         </span>
-                        <span className="text-brand tabular-nums">{toPersianDigits(pct)}٪</span>
+                        <span className="text-brand tabular-nums">
+                          {formatNumber(pct)}{isRtl ? '٪' : '%'}
+                        </span>
                       </div>
                       <div className="grid grid-cols-6 gap-gutter-xs items-center">
                         {[1, 2, 3, 4, 5, 6].map((step) => {
@@ -381,11 +363,14 @@ export function CustomerDashboardScreen() {
 
                     <div className="flex items-center justify-between pt-gutter-xs border-t border-line w-full">
                       <span className="font-label text-label-sm text-ink-muted tabular-nums">
-                        به‌روزرسانی: {order.updatedAt}
+                        {t.dashboard.updatedPrefix(formatNumber(order.updatedAt))}
                       </span>
                       <span className="font-label text-label-sm text-ink flex items-center gap-gutter-xs whitespace-nowrap">
-                        مشاهده جزئیات
-                        <MaterialIcon name="arrow_back" className="text-body-md" />
+                        {t.dashboard.viewDetails}
+                        <MaterialIcon
+                          name={isRtl ? 'arrow_back' : 'arrow_forward'}
+                          className="text-body-md"
+                        />
                       </span>
                     </div>
                   </button>
@@ -398,3 +383,4 @@ export function CustomerDashboardScreen() {
     </div>
   );
 }
+

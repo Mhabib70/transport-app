@@ -3,7 +3,7 @@ import { useApp } from '../context/AppContext';
 import { Modal } from './Modal';
 
 export function ConfirmModal() {
-  const { confirmDialog, closeConfirm } = useApp();
+  const { confirmDialog, closeConfirm, t } = useApp();
   const [pending, setPending] = useState(false);
 
   if (!confirmDialog) return null;
@@ -46,7 +46,7 @@ export function ConfirmModal() {
           onClick={() => void handleConfirm()}
           className={`flex-1 rounded-full py-gutter-sm px-gutter-lg font-label text-label-sm transition-opacity hover:opacity-90 disabled:opacity-60 whitespace-nowrap ${confirmCls}`}
         >
-          {pending ? 'در حال انجام...' : confirmDialog.confirmLabel ?? 'تایید'}
+          {pending ? t.common.processing : confirmDialog.confirmLabel ?? t.common.confirm}
         </button>
         <button
           type="button"
@@ -54,7 +54,7 @@ export function ConfirmModal() {
           onClick={closeConfirm}
           className="rounded-full bg-surface-elevated border border-line text-ink py-gutter-sm px-gutter-lg font-label text-label-sm hover:border-accent transition-colors whitespace-nowrap"
         >
-          انصراف
+          {t.common.cancel}
         </button>
       </div>
     </Modal>

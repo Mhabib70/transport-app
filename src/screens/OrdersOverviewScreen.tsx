@@ -3,40 +3,35 @@ import { EmptyState } from '../components/EmptyState';
 import { MaterialIcon, SafeImage } from '../components/MaterialIcon';
 import { PageHeader } from '../components/PageHeader';
 import { useApp } from '../context/AppContext';
-import { CUSTOMS_LABELS, STAGE_SHORT_LABELS, toPersianDigits } from '../utils/persian';
+import { toEnglishDigits } from '../shared/persian';
 
 export function OrdersOverviewScreen() {
-  const { orders, navigate, goBack } = useApp();
+  const {
+    orders,
+    navigate,
+    goBack,
+    t,
+    formatNumber,
+    localizeText,
+    stageShort,
+    customsLabel,
+  } = useApp();
   const [selectedDate, setSelectedDate] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [showFilters, setShowFilters] = useState<boolean>(false);
   const [stageFilter, setStageFilter] = useState<string>('all');
 
-  const PERSIAN_MONTHS: Record<string, string> = {
-    '۰۱': 'فروردین',
-    '۰۲': 'اردیبهشت',
-    '۰۳': 'خرداد',
-    '۰۴': 'تیر',
-    '۰۵': 'مرداد',
-    '۰۶': 'شهریور',
-    '۰۷': 'مهر',
-    '۰۸': 'آبان',
-    '۰۹': 'آذر',
-    '۱۰': 'دی',
-    '۱۱': 'بهمن',
-    '۱۲': 'اسفند',
-  };
-
   const dayChips = useMemo(() => {
     const uniqueDates = Array.from(new Set(orders.map((o) => o.updatedAt).filter(Boolean))).slice(0, 8);
     const items = uniqueDates.map((d) => {
       const parts = d.split('/');
-      const monthName = PERSIAN_MONTHS[parts[1] ?? ''] ?? 'تاریخ';
-      const dayLabel = parts[2] ?? d;
+      const monthKey = toEnglishDigits(parts[1] ?? '');
+      const monthName = t.months[monthKey] ?? t.ordersOverview.dateLabelFallback;
+      const dayLabel = formatNumber(parts[2] ?? d);
       return { key: d, top: monthName, bottom: dayLabel };
     });
-    return [{ key: 'all', top: 'همه', bottom: toPersianDigits(orders.length) }, ...items];
-  }, [orders]);
+    return [{ key: 'all', top: t.common.all, bottom: formatNumber(orders.length) }, ...items];
+  }, [orders, t.months, t.ordersOverview.dateLabelFallback, t.common.all, formatNumber]);
 
   const filteredOrders = useMemo(() => {
     return orders.filter((order) => {
@@ -53,12 +48,14 @@ export function OrdersOverviewScreen() {
           order.id.toLowerCase().includes(q) ||
           order.vin.toLowerCase().includes(q) ||
           order.vehicleModel.toLowerCase().includes(q) ||
-          order.vehicleColor.toLowerCase().includes(q)
+          localizeText(order.vehicleModel).toLowerCase().includes(q) ||
+          order.vehicleColor.toLowerCase().includes(q) ||
+          localizeText(order.vehicleColor).toLowerCase().includes(q)
         );
       }
       return true;
     });
-  }, [orders, selectedDate, stageFilter, searchQuery]);
+  }, [orders, selectedDate, stageFilter, searchQuery, localizeText]);
 
   const resetAllFilters = () => {
     setSelectedDate('all');
@@ -69,16 +66,15 @@ export function OrdersOverviewScreen() {
   return (
     <div className="min-h-screen w-full bg-canvas flex flex-col justify-between pb-24 lg:pb-10">
       <PageHeader
-        title="مرور سفارش‌ها"
-        kicker="ناوگان وارداتی شما"
+        title={t.ordersOverview.title}
+        kicker={t.ordersOverview.kicker}
         onBack={goBack}
-        backLabel="بازگشت به داشبورد"
-        showThemeToggle
+        backLabel={t.common.backToDashboard}
         actions={
           <button
             type="button"
             onClick={() => setShowFilters((v) => !v)}
-            aria-label="فیلتر سفارش‌ها"
+            aria-label={t.ordersOverview.filterOrdersAria}
             className={`inline-flex items-center justify-center w-10 h-10 lg:w-auto lg:px-gutter-lg lg:gap-gutter-xs rounded-full border transition-colors duration-state-change whitespace-nowrap ${
               showFilters
                 ? 'bg-cta text-on-cta border-cta'
@@ -86,7 +82,9 @@ export function OrdersOverviewScreen() {
             }`}
           >
             <MaterialIcon name="tune" className="text-title-md" />
-            <span className="hidden lg:inline font-label text-label-sm">فیلتر وضعیت</span>
+            <span className="hidden lg:inline font-label text-label-sm">
+              {t.ordersOverview.statusFilter}
+            </span>
           </button>
         }
       />
@@ -97,7 +95,7 @@ export function OrdersOverviewScreen() {
           {/* Scrollable Date Pill Strip */}
           <section className="lg:col-span-6 flex flex-col gap-gutter-sm min-w-0">
             <span className="font-label text-label-sm text-ink-muted">
-              فیلتر تاریخ به‌روزرسانی
+              {t.ordersOverview.dateFilterLabel}
             </span>
             <div className="flex items-center gap-gutter-sm overflow-x-auto pb-gutter-xs">
               {dayChips.map((chip) => {
@@ -133,26 +131,26 @@ export function OrdersOverviewScreen() {
           <section className="lg:col-span-6">
             <label className="w-full flex flex-col gap-gutter-xs">
               <span className="hidden lg:block font-label text-label-sm text-ink-muted">
-                جستجوی سریع
+                {t.ordersOverview.quickSearch}
               </span>
               <div className="relative flex items-center">
                 <MaterialIcon
                   name="search"
-                  className="absolute right-3.5 text-ink-muted text-title-md"
+                  className="absolute start-3.5 text-ink-muted text-title-md"
                 />
                 <input
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="شماره شاسی (VIN)، مدل خودرو یا کد سفارش..."
-                  className="w-full rounded-full bg-surface-card border border-line card-elevated pr-10 pl-10 py-gutter-md font-body text-body-md text-ink placeholder:text-ink-muted/70 focus:border-accent focus:outline-none"
+                  placeholder={t.ordersOverview.searchPlaceholder}
+                  className="w-full rounded-full bg-surface-card border border-line card-elevated px-10 py-gutter-md font-body text-body-md text-ink placeholder:text-ink-muted/70 focus:border-accent focus:outline-none"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => setSearchQuery('')}
-                    aria-label="پاک کردن جستجو"
-                    className="absolute left-3.5 text-ink-muted hover:text-ink transition-colors"
+                    aria-label={t.common.clearSearch}
+                    className="absolute end-3.5 text-ink-muted hover:text-ink transition-colors"
                   >
                     <MaterialIcon name="close" className="text-body-md" />
                   </button>
@@ -169,10 +167,10 @@ export function OrdersOverviewScreen() {
           } items-center gap-gutter-xs overflow-x-auto pb-gutter-xs`}
         >
           {[
-            { key: 'all', label: 'همه وضعیت‌ها' },
-            { key: 'active', label: 'در حال واردات' },
-            { key: 'customs', label: 'در گمرک' },
-            { key: 'delivered', label: 'تحویل‌شده' },
+            { key: 'all', label: t.ordersOverview.filterAll },
+            { key: 'active', label: t.ordersOverview.filterActive },
+            { key: 'customs', label: t.ordersOverview.filterCustoms },
+            { key: 'delivered', label: t.ordersOverview.filterDelivered },
           ].map((item) => (
             <button
               key={item.key}
@@ -192,9 +190,11 @@ export function OrdersOverviewScreen() {
         {/* Count Header */}
         <div className="flex items-center justify-between">
           <span className="font-title text-title-md text-ink tabular-nums">
-            {toPersianDigits(filteredOrders.length)} سفارش ثبت‌شده
+            {t.ordersOverview.ordersCount(formatNumber(filteredOrders.length))}
           </span>
-          <span className="font-label text-label-sm text-ink-muted">سفارش‌های متصل به حساب شما</span>
+          <span className="font-label text-label-sm text-ink-muted">
+            {t.ordersOverview.linkedToAccount}
+          </span>
         </div>
 
         {/* Orders Grid */}
@@ -202,9 +202,9 @@ export function OrdersOverviewScreen() {
           {filteredOrders.length === 0 ? (
             <EmptyState
               icon="search_off"
-              title="سفارشی با این مشخصات یافت نشد"
-              description="می‌توانید عبارت جستجو یا فیلتر وضعیت و تاریخ را پاک کنید تا همه سفارش‌ها نمایش داده شوند."
-              actionLabel="پاک کردن فیلترها"
+              title={t.ordersOverview.emptyTitle}
+              description={t.ordersOverview.emptyDesc}
+              actionLabel={t.ordersOverview.emptyAction}
               onAction={resetAllFilters}
             />
           ) : (
@@ -225,25 +225,25 @@ export function OrdersOverviewScreen() {
                     key={order.id}
                     type="button"
                     onClick={() => navigate('order-tracking', { orderId: order.id })}
-                    className="text-right rounded-lg bg-surface-card border border-line card-elevated p-gutter-lg flex flex-col justify-between gap-gutter-md transition-colors duration-state-change hover:border-accent"
+                    className="text-start rounded-lg bg-surface-card border border-line card-elevated p-gutter-lg flex flex-col justify-between gap-gutter-md transition-colors duration-state-change hover:border-accent"
                   >
                     <div className="flex items-center justify-between gap-gutter-sm w-full">
                       <div className="flex items-center gap-gutter-md min-w-0">
                         <SafeImage
                           src={order.imageUrl}
-                          alt={order.vehicleModel}
+                          alt={localizeText(order.vehicleModel)}
                           className="w-24 h-16 rounded-md object-cover shrink-0 border border-line"
                         />
                         <div className="flex flex-col min-w-0">
                           <h2 className="font-title text-title-md text-ink truncate">
-                            {order.vehicleModel}
+                            {localizeText(order.vehicleModel)}
                           </h2>
                           <div className="flex items-center gap-1.5 font-label text-label-sm text-ink-muted tabular-nums truncate">
                             <span className="bidi-ltr">{order.id}</span>
                             {order.vehicleColor && (
                               <>
                                 <span aria-hidden="true">·</span>
-                                <span>{order.vehicleColor}</span>
+                                <span>{localizeText(order.vehicleColor)}</span>
                               </>
                             )}
                           </div>
@@ -262,17 +262,19 @@ export function OrdersOverviewScreen() {
                         <MaterialIcon name={stageIcon} className="text-body-md" />
                         <span>
                           {isCustoms
-                            ? CUSTOMS_LABELS[order.customsStatus]
-                            : STAGE_SHORT_LABELS[order.currentStage]}
+                            ? customsLabel(order.customsStatus)
+                            : stageShort(order.currentStage)}
                         </span>
                       </span>
                     </div>
 
                     <div className="flex items-center justify-between gap-gutter-md pt-gutter-xs border-t border-line w-full">
                       <div className="flex flex-col">
-                        <span className="font-title text-title-md text-ink">{order.origin}</span>
+                        <span className="font-title text-title-md text-ink">
+                          {localizeText(order.origin)}
+                        </span>
                         <span className="font-label text-label-sm text-ink-muted tabular-nums">
-                          {order.createdAt}
+                          {formatNumber(order.createdAt)}
                         </span>
                       </div>
                       <div className="flex-1 flex flex-col items-center gap-gutter-xs">
@@ -282,13 +284,15 @@ export function OrdersOverviewScreen() {
                         />
                         <div className="w-full h-px border-t border-dashed border-line" />
                         <span className="font-label text-label-sm text-ink-muted tabular-nums">
-                          مرحله {toPersianDigits(order.currentStage)} از ۶
+                          {t.ordersOverview.stageOfSix(formatNumber(order.currentStage))}
                         </span>
                       </div>
                       <div className="flex flex-col items-end">
-                        <span className="font-title text-title-md text-ink">{order.destination}</span>
+                        <span className="font-title text-title-md text-ink">
+                          {localizeText(order.destination)}
+                        </span>
                         <span className="font-label text-label-sm text-ink-muted tabular-nums">
-                          {order.updatedAt}
+                          {formatNumber(order.updatedAt)}
                         </span>
                       </div>
                     </div>
@@ -302,3 +306,4 @@ export function OrdersOverviewScreen() {
     </div>
   );
 }
+

@@ -3,19 +3,28 @@ import { EmptyState } from '../components/EmptyState';
 import { MaterialIcon } from '../components/MaterialIcon';
 import { PageHeader } from '../components/PageHeader';
 import { useApp } from '../context/AppContext';
-import { toPersianDigits } from '../utils/persian';
 
 export function AdminDashboardScreen() {
-  const { orders, activities, adminStats, navigate, switchPortalRole } = useApp();
+  const {
+    orders,
+    activities,
+    adminStats,
+    navigate,
+    t,
+    formatNumber,
+    localizeText,
+    isRtl,
+  } = useApp();
 
-  // Ordered right-to-left (x descending) to match natural Persian RTL progression (1 -> 6)
+  // Ordered right-to-left (x descending) in RTL and left-to-right (x ascending) in LTR
+  const xCoords = isRtl ? [266, 218, 170, 122, 74, 26] : [26, 74, 122, 170, 218, 266];
   const stageMeta = [
-    { stage: 1, label: '۱. ثبت', fill: '#3B82F6', textFill: 'var(--theme-on-surface-variant)', x: 266 },
-    { stage: 2, label: '۲. دبی', fill: '#0EA5E9', textFill: 'var(--theme-on-surface-variant)', x: 218 },
-    { stage: 3, label: '۳. دریایی', fill: 'var(--theme-accent)', textFill: 'var(--theme-primary)', x: 170 },
-    { stage: 4, label: '۴. گمرک', fill: 'var(--theme-warning)', textFill: 'var(--theme-warning)', x: 122 },
-    { stage: 5, label: '۵. داخلی', fill: '#8B5CF6', textFill: 'var(--theme-on-surface-variant)', x: 74 },
-    { stage: 6, label: '۶. تحویل', fill: 'var(--theme-success)', textFill: 'var(--theme-success)', x: 26 },
+    { stage: 1, label: t.stageChart[1], fill: '#3B82F6', textFill: 'var(--theme-on-surface-variant)', x: xCoords[0] },
+    { stage: 2, label: t.stageChart[2], fill: '#0EA5E9', textFill: 'var(--theme-on-surface-variant)', x: xCoords[1] },
+    { stage: 3, label: t.stageChart[3], fill: 'var(--theme-accent)', textFill: 'var(--theme-primary)', x: xCoords[2] },
+    { stage: 4, label: t.stageChart[4], fill: 'var(--theme-warning)', textFill: 'var(--theme-warning)', x: xCoords[3] },
+    { stage: 5, label: t.stageChart[5], fill: '#8B5CF6', textFill: 'var(--theme-on-surface-variant)', x: xCoords[4] },
+    { stage: 6, label: t.stageChart[6], fill: 'var(--theme-success)', textFill: 'var(--theme-success)', x: xCoords[5] },
   ];
 
   const computedStages = stageMeta.map((s) => ({
@@ -34,7 +43,6 @@ export function AdminDashboardScreen() {
 
   const { greenPct, yellowPct, redPct } = adminStats.customsCounts;
 
-  // Dynamic SVG trend points plotted left-to-right matching RTL bar positions (x: 281 -> 41)
   const trendPoints = computedStages.map((s) => {
     const x = s.x + 15;
     const y = 82 - Math.round((s.count / maxCount) * 62);
@@ -46,47 +54,18 @@ export function AdminDashboardScreen() {
   return (
     <div className="min-h-screen w-full bg-canvas flex flex-col justify-between pb-24 lg:pb-10">
       <PageHeader
-        title="داشبورد مدیر"
-        kicker="پنل مدیریت عملیات"
-        showThemeToggle
+        title={t.adminDashboard.title}
+        kicker={t.adminDashboard.kicker}
         actions={
-          <>
-            <button
-              type="button"
-              onClick={() => switchPortalRole('customer')}
-              aria-label="نمای مشتری"
-              title="بازگشت به پنل مشتری"
-              className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-card border border-line text-brand hover:border-accent transition-colors shrink-0"
-            >
-              <MaterialIcon name="person" className="text-title-md" />
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('admin-order-new', { editOrderId: null })}
-              className="hidden lg:inline-flex items-center gap-gutter-xs rounded-full bg-cta text-on-cta px-gutter-lg py-gutter-sm font-label text-label-sm hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
-            >
-              <MaterialIcon name="add" className="text-title-md" />
-              <span>ثبت سفارش جدید</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('admin-users')}
-              aria-label="مدیریت کاربران"
-              title="مدیریت کاربران"
-              className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-card border border-line text-ink hover:border-accent transition-colors shrink-0"
-            >
-              <MaterialIcon name="group" className="text-title-md" />
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('admin-reports')}
-              aria-label="گزارش‌های سامانه"
-              title="گزارش‌های سامانه"
-              className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-card border border-line text-ink hover:border-accent transition-colors shrink-0"
-            >
-              <MaterialIcon name="bar_chart" className="text-title-md" />
-            </button>
-          </>
+          <button
+            type="button"
+            onClick={() => navigate('admin-order-new', { editOrderId: null })}
+            aria-label={t.adminDashboard.newOrder}
+            className="inline-flex items-center justify-center w-10 h-10 lg:w-auto lg:px-gutter-lg lg:gap-gutter-xs rounded-full bg-cta text-on-cta font-label text-label-sm hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
+          >
+            <MaterialIcon name="add" className="text-title-md" />
+            <span className="hidden lg:inline">{t.adminDashboard.newOrder}</span>
+          </button>
         }
       />
 
@@ -96,18 +75,20 @@ export function AdminDashboardScreen() {
           <button
             type="button"
             onClick={() => navigate('admin-orders', { stageFilter: 'all' })}
-            className="text-right rounded-lg bg-cta text-on-cta p-gutter-lg flex flex-col gap-gutter-xs hover:opacity-95 transition-opacity shadow-lg"
+            className="text-start rounded-lg bg-cta text-on-cta p-gutter-lg flex flex-col gap-gutter-xs hover:opacity-95 transition-opacity shadow-lg"
           >
             <div className="flex items-center justify-between w-full">
-              <span className="font-label text-label-sm text-on-cta-muted">کل سفارشات</span>
+              <span className="font-label text-label-sm text-on-cta-muted">
+                {t.adminDashboard.totalOrders}
+              </span>
               <MaterialIcon name="directions_car" className="text-title-md text-on-cta-accent" />
             </div>
             <div className="flex items-baseline justify-between w-full gap-gutter-xs">
               <span className="font-headline text-headline-md tabular-nums">
-                {toPersianDigits(totalOrdersCount)}
+                {formatNumber(totalOrdersCount)}
               </span>
               <span className="font-label text-label-sm text-on-cta-accent truncate">
-                ثبت‌شده در سیستم
+                {t.adminDashboard.registeredInSystem}
               </span>
             </div>
           </button>
@@ -115,35 +96,41 @@ export function AdminDashboardScreen() {
           <button
             type="button"
             onClick={() => navigate('admin-orders', { stageFilter: 'all' })}
-            className="text-right rounded-lg bg-surface-card border border-accent card-elevated p-gutter-lg flex flex-col gap-gutter-xs hover:bg-surface-subtle transition-colors"
+            className="text-start rounded-lg bg-surface-card border border-accent card-elevated p-gutter-lg flex flex-col gap-gutter-xs hover:bg-surface-subtle transition-colors"
           >
             <div className="flex items-center justify-between w-full">
-              <span className="font-label text-label-sm text-ink-muted">سفارشات فعال</span>
+              <span className="font-label text-label-sm text-ink-muted">
+                {t.adminDashboard.activeOrders}
+              </span>
               <MaterialIcon name="local_shipping" className="text-title-md text-brand" />
             </div>
             <div className="flex items-baseline justify-between w-full gap-gutter-xs">
               <span className="font-headline text-headline-md text-brand tabular-nums">
-                {toPersianDigits(activeOrdersCount)}
+                {formatNumber(activeOrdersCount)}
               </span>
-              <span className="font-label text-label-sm text-brand truncate">در مسیر واردات</span>
+              <span className="font-label text-label-sm text-brand truncate">
+                {t.adminDashboard.inImportRoute}
+              </span>
             </div>
           </button>
 
           <button
             type="button"
             onClick={() => navigate('admin-orders', { stageFilter: 4 })}
-            className="text-right rounded-lg bg-surface-card border border-line card-elevated p-gutter-lg flex flex-col gap-gutter-xs hover:border-warning transition-colors"
+            className="text-start rounded-lg bg-surface-card border border-line card-elevated p-gutter-lg flex flex-col gap-gutter-xs hover:border-warning transition-colors"
           >
             <div className="flex items-center justify-between w-full">
-              <span className="font-label text-label-sm text-ink-muted">در انتظار ترخیص</span>
+              <span className="font-label text-label-sm text-ink-muted">
+                {t.adminDashboard.awaitingCustoms}
+              </span>
               <MaterialIcon name="gavel" className="text-title-md text-warning" />
             </div>
             <div className="flex items-baseline justify-between w-full gap-gutter-xs">
               <span className="font-headline text-headline-md text-warning tabular-nums">
-                {toPersianDigits(customsPendingCount)}
+                {formatNumber(customsPendingCount)}
               </span>
               <span className="font-label text-label-sm text-warning tabular-nums truncate">
-                {toPersianDigits(delayedAlertsCount)} نیازمند پیگیری
+                {t.adminDashboard.needsFollowup(formatNumber(delayedAlertsCount))}
               </span>
             </div>
           </button>
@@ -151,18 +138,20 @@ export function AdminDashboardScreen() {
           <button
             type="button"
             onClick={() => navigate('admin-orders', { stageFilter: 6 })}
-            className="text-right rounded-lg bg-surface-card border border-line card-elevated p-gutter-lg flex flex-col gap-gutter-xs hover:border-success transition-colors"
+            className="text-start rounded-lg bg-surface-card border border-line card-elevated p-gutter-lg flex flex-col gap-gutter-xs hover:border-success transition-colors"
           >
             <div className="flex items-center justify-between w-full">
-              <span className="font-label text-label-sm text-ink-muted">تحویل نهایی</span>
+              <span className="font-label text-label-sm text-ink-muted">
+                {t.adminDashboard.finalDelivery}
+              </span>
               <MaterialIcon name="verified" className="text-title-md text-success" />
             </div>
             <div className="flex items-baseline justify-between w-full gap-gutter-xs">
               <span className="font-headline text-headline-md text-success tabular-nums">
-                {toPersianDigits(deliveredOrdersCount)}
+                {formatNumber(deliveredOrdersCount)}
               </span>
               <span className="font-label text-label-sm text-success tabular-nums truncate">
-                {toPersianDigits(onTimeRatePct)}٪ سلامت گمرکی
+                {t.adminDashboard.customsHealth(formatNumber(onTimeRatePct))}
               </span>
             </div>
           </button>
@@ -173,16 +162,18 @@ export function AdminDashboardScreen() {
           {/* Interactive Keyboard-Accessible Stage Distribution Bar Chart */}
           <section className="rounded-lg bg-surface-card border border-line card-elevated p-gutter-lg lg:p-gutter-xl flex flex-col justify-between gap-gutter-md">
             <div className="flex items-center justify-between">
-              <h2 className="font-title text-title-md text-ink">سفارشات در هر مرحله</h2>
+              <h2 className="font-title text-title-md text-ink">
+                {t.adminDashboard.ordersPerStage}
+              </h2>
               <span className="font-label text-label-sm text-brand tabular-nums">
-                {toPersianDigits(totalOrdersCount)} خودرو
+                {t.adminDashboard.vehiclesCount(formatNumber(totalOrdersCount))}
               </span>
             </div>
             <svg
               viewBox="0 0 320 132"
               className="w-full h-40 lg:h-48"
               role="img"
-              aria-label="نمودار میله‌ای مراحل سفارش از ثبت تا تحویل"
+              aria-label={t.adminDashboard.barChartAria}
             >
               <line x1="10" y1="20" x2="310" y2="20" stroke="var(--theme-outline-variant)" strokeDasharray="3 3" />
               <line x1="10" y1="60" x2="310" y2="60" stroke="var(--theme-outline-variant)" strokeDasharray="3 3" />
@@ -195,7 +186,7 @@ export function AdminDashboardScreen() {
                     key={bar.stage}
                     role="button"
                     tabIndex={0}
-                    aria-label={`${bar.label}: ${toPersianDigits(bar.count)} سفارش`}
+                    aria-label={t.adminDashboard.stageTooltip(bar.label, formatNumber(bar.count))}
                     className="cursor-pointer hover:opacity-85 transition-opacity focus:outline-none"
                     onClick={() => navigate('admin-orders', { stageFilter: bar.stage })}
                     onKeyDown={(e) => {
@@ -205,10 +196,10 @@ export function AdminDashboardScreen() {
                       }
                     }}
                   >
-                    <title>{`${bar.label}: ${toPersianDigits(bar.count)} سفارش`}</title>
+                    <title>{t.adminDashboard.stageTooltip(bar.label, formatNumber(bar.count))}</title>
                     <rect x={bar.x} y={y} width="30" height={barHeight} rx="6" fill={bar.fill} />
                     <text x={bar.x + 15} y={y - 6} fill={bar.textFill} fontSize="10" fontWeight="600" textAnchor="middle">
-                      {toPersianDigits(bar.count)}
+                      {formatNumber(bar.count)}
                     </text>
                     <text x={bar.x + 15} y="118" fill={bar.textFill} fontSize="10" textAnchor="middle">
                       {bar.label}
@@ -222,16 +213,18 @@ export function AdminDashboardScreen() {
           {/* Customs Distribution + Live Progression Curve */}
           <section className="rounded-lg bg-surface-card border border-line card-elevated p-gutter-lg lg:p-gutter-xl flex flex-col justify-between gap-gutter-md">
             <div className="flex items-center justify-between">
-              <h2 className="font-title text-title-md text-ink">توزیع مراحل و وضعیت گمرکی</h2>
+              <h2 className="font-title text-title-md text-ink">
+                {t.adminDashboard.customsDistributionTitle}
+              </h2>
               <span className="font-label text-label-sm text-success tabular-nums">
-                {toPersianDigits(onTimeRatePct)}٪ مسیر سبز و زرد
+                {t.adminDashboard.greenYellowRate(formatNumber(onTimeRatePct))}
               </span>
             </div>
             <svg
               viewBox="0 0 320 95"
               className="w-full h-24 lg:h-32"
               role="img"
-              aria-label="نمودار روند توزیع مراحل سفارش"
+              aria-label={t.adminDashboard.trendChartAria}
             >
               <defs>
                 <linearGradient id="trendGrad" x1="0" y1="0" x2="0" y2="1">
@@ -256,33 +249,33 @@ export function AdminDashboardScreen() {
                   r="4"
                   fill={pt.stage === 4 ? 'var(--theme-warning)' : 'var(--theme-success)'}
                 >
-                  <title>{`${pt.label}: ${toPersianDigits(pt.count)} سفارش`}</title>
+                  <title>{t.adminDashboard.stageTooltip(pt.label, formatNumber(pt.count))}</title>
                 </circle>
               ))}
             </svg>
             <div className="grid grid-cols-3 gap-gutter-sm pt-gutter-xs border-t border-line text-center">
               <div className="flex flex-col">
                 <span className="font-label text-label-sm text-success tabular-nums">
-                  {toPersianDigits(greenPct)}٪ سبز
+                  {t.adminDashboard.greenPct(formatNumber(greenPct))}
                 </span>
                 <span className="font-label text-label-sm text-ink-muted tabular-nums">
-                  ترخیص‌شده ({toPersianDigits(adminStats.customsCounts.green)})
+                  {t.adminDashboard.clearedCount(formatNumber(adminStats.customsCounts.green))}
                 </span>
               </div>
               <div className="flex flex-col">
                 <span className="font-label text-label-sm text-warning tabular-nums">
-                  {toPersianDigits(yellowPct)}٪ زرد
+                  {t.adminDashboard.yellowPct(formatNumber(yellowPct))}
                 </span>
                 <span className="font-label text-label-sm text-ink-muted tabular-nums">
-                  در ارزیابی ({toPersianDigits(adminStats.customsCounts.yellow)})
+                  {t.adminDashboard.evaluatingCount(formatNumber(adminStats.customsCounts.yellow))}
                 </span>
               </div>
               <div className="flex flex-col">
                 <span className="font-label text-label-sm text-danger tabular-nums">
-                  {toPersianDigits(redPct)}٪ قرمز
+                  {t.adminDashboard.redPct(formatNumber(redPct))}
                 </span>
                 <span className="font-label text-label-sm text-ink-muted tabular-nums">
-                  نیازمند مدرک ({toPersianDigits(adminStats.customsCounts.red)})
+                  {t.adminDashboard.needsDocCount(formatNumber(adminStats.customsCounts.red))}
                 </span>
               </div>
             </div>
@@ -292,16 +285,18 @@ export function AdminDashboardScreen() {
         {/* Delay Alerts & Audit Log */}
         <section className="rounded-lg bg-surface-card border border-line card-elevated p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-md">
           <div className="flex items-center justify-between">
-            <h2 className="font-title text-title-md text-ink">آخرین فعالیت‌ها و هشدارها</h2>
+            <h2 className="font-title text-title-md text-ink">
+              {t.adminDashboard.recentActivitiesTitle}
+            </h2>
             <span className="font-label text-label-sm text-warning tabular-nums">
-              {toPersianDigits(delayedAlertsCount)} هشدار گمرکی
+              {t.adminDashboard.customsAlertsCount(formatNumber(delayedAlertsCount))}
             </span>
           </div>
           {activities.length === 0 ? (
             <EmptyState
               icon="history"
-              title="هنوز فعالیتی ثبت نشده است"
-              description="با ثبت یا تغییر وضعیت سفارش‌ها، گزارش فعالیت‌های سیستم اینجا نمایش داده می‌شود."
+              title={t.adminDashboard.emptyActivitiesTitle}
+              description={t.adminDashboard.emptyActivitiesDesc}
             />
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md">
@@ -310,12 +305,14 @@ export function AdminDashboardScreen() {
                   key={act.id}
                   type="button"
                   onClick={() => navigate('admin-order-detail', { orderId: act.orderId })}
-                  className="text-right rounded-md bg-surface-subtle border border-line p-gutter-md flex items-center justify-between gap-gutter-sm hover:border-accent transition-colors"
+                  className="text-start rounded-md bg-surface-subtle border border-line p-gutter-md flex items-center justify-between gap-gutter-sm hover:border-accent transition-colors"
                 >
                   <div className="flex flex-col min-w-0">
-                    <span className="font-label text-label-lg text-ink truncate">{act.title}</span>
+                    <span className="font-label text-label-lg text-ink truncate">
+                      {localizeText(act.title)}
+                    </span>
                     <span className="font-label text-label-sm text-ink-muted truncate">
-                      {act.subtitle}
+                      {localizeText(act.subtitle)}
                     </span>
                   </div>
                   <span
@@ -327,7 +324,7 @@ export function AdminDashboardScreen() {
                           : 'text-brand'
                     }`}
                   >
-                    {act.date}
+                    {formatNumber(act.date)}
                   </span>
                 </button>
               ))}

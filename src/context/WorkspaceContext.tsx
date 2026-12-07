@@ -1,6 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { apiFetch, downloadAuthenticatedBlob } from '../api/client';
-import { STAGE_TITLES, toPersianDigits } from '../shared/persian';
 import type {
   AdminDashboardStats,
   AppNotification,
@@ -15,6 +14,7 @@ import type {
   VehicleOrder,
 } from '../types';
 import { useAuthState } from './AuthContext';
+import { useLanguage } from './LanguageContext';
 import { parseHash, screenToHash, useNavigationState } from './NavigationContext';
 
 const DEFAULT_SETTINGS: SystemSettings = {
@@ -133,6 +133,7 @@ interface WorkspaceContextValue {
 const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
 
 export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
+  const { t, stageTitle } = useLanguage();
   const {
     currentScreen,
     setCurrentScreen,
@@ -372,10 +373,10 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       );
       setOrders((prev) => prev.map((o) => (o.id === orderId ? res.order : o)));
       await loadAdminWorkspace();
-      const stageName = STAGE_TITLES[newStage] ?? `مرحله ${toPersianDigits(newStage)}`;
-      showToast(`مرحله سفارش ${orderId} به «${stageName}» تغییر یافت و اعلان ارسال شد.`);
+      const stageName = stageTitle(newStage);
+      showToast(t.toasts.stageUpdated(orderId, stageName));
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'خطا در تغییر مرحله', 'danger');
+      showToast(err instanceof Error ? err.message : t.toasts.stageUpdateError, 'danger');
     } finally {
       setIsMutating(false);
     }
@@ -390,9 +391,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       );
       setOrders((prev) => prev.map((o) => (o.id === orderId ? res.order : o)));
       await loadAdminWorkspace();
-      showToast('سفارش به مرحله قبلی بازگردانده شد.', 'warning');
+      showToast(t.toasts.stageReverted, 'warning');
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'امکان بازگشت مرحله وجود ندارد.', 'warning');
+      showToast(err instanceof Error ? err.message : t.toasts.stageRevertError, 'warning');
     } finally {
       setIsMutating(false);
     }
@@ -411,9 +412,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       );
       setOrders((prev) => prev.map((o) => (o.id === orderId ? res.order : o)));
       await loadAdminWorkspace();
-      showToast('وضعیت گمرکی سفارش با موفقیت به‌روزرسانی شد.');
+      showToast(t.toasts.customsUpdated);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'خطا در بروزرسانی گمرک', 'danger');
+      showToast(err instanceof Error ? err.message : t.toasts.customsUpdateError, 'danger');
     } finally {
       setIsMutating(false);
     }
@@ -438,10 +439,10 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       );
       setOrders((prev) => prev.map((o) => (o.id === orderId ? res.order : o)));
       await loadAdminWorkspace();
-      showToast(`مشخصات سفارش ${orderId} ویرایش شد.`);
+      showToast(t.toasts.orderUpdated(orderId));
       navigate('admin-order-detail', { orderId, editOrderId: null });
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'خطا در ویرایش سفارش', 'danger');
+      showToast(err instanceof Error ? err.message : t.toasts.orderUpdateError, 'danger');
     } finally {
       setIsMutating(false);
     }
@@ -449,19 +450,19 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
 
   const deleteOrder = async (orderId: string) => {
     requestConfirm({
-      title: `حذف سفارش ${orderId}`,
-      message: 'با حذف این سفارش، تمام مدارک، سوابق مراحل، پرداخت‌ها و محموله‌های متصل به آن حذف خواهند شد. آیا مطمئن هستید؟',
-      confirmLabel: 'حذف قطعی سفارش',
+      title: t.toasts.deleteOrderTitle(orderId),
+      message: t.toasts.deleteOrderMessage,
+      confirmLabel: t.toasts.deleteOrderConfirm,
       tone: 'danger',
       onConfirm: async () => {
         setIsMutating(true);
         try {
           await apiFetch(`/api/admin/orders/${encodeURIComponent(orderId)}`, { method: 'DELETE' });
           await loadAdminWorkspace();
-          showToast(`سفارش ${orderId} با موفقیت حذف شد.`, 'warning');
+          showToast(t.toasts.orderDeleted(orderId), 'warning');
           navigate('admin-orders', { stageFilter: 'all' });
         } catch (err) {
-          showToast(err instanceof Error ? err.message : 'خطا در حذف سفارش', 'danger');
+          showToast(err instanceof Error ? err.message : t.toasts.orderDeleteError, 'danger');
         } finally {
           setIsMutating(false);
         }
@@ -480,9 +481,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         { method: 'POST', body: JSON.stringify(payload) }
       );
       setOrders((prev) => prev.map((o) => (o.id === orderId ? res.order : o)));
-      showToast(`مدرک «${payload.title}» با موفقیت پیوست شد.`);
+      showToast(t.toasts.docAdded(payload.title));
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'خطا در ثبت مدرک', 'danger');
+      showToast(err instanceof Error ? err.message : t.toasts.docAddError, 'danger');
     } finally {
       setIsMutating(false);
     }
@@ -490,9 +491,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
 
   const deleteOrderDocument = async (orderId: string, docId: string) => {
     requestConfirm({
-      title: 'حذف مدرک پیوست‌شده',
-      message: 'آیا از حذف این مدرک از پرونده سفارش اطمینان دارید؟',
-      confirmLabel: 'حذف مدرک',
+      title: t.toasts.deleteDocTitle,
+      message: t.toasts.deleteDocMessage,
+      confirmLabel: t.toasts.deleteDocConfirm,
       tone: 'danger',
       onConfirm: async () => {
         setIsMutating(true);
@@ -502,9 +503,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
             { method: 'DELETE' }
           );
           setOrders((prev) => prev.map((o) => (o.id === orderId ? res.order : o)));
-          showToast('مدرک از پرونده سفارش حذف شد.', 'warning');
+          showToast(t.toasts.docDeleted, 'warning');
         } catch (err) {
-          showToast(err instanceof Error ? err.message : 'خطا در حذف مدرک', 'danger');
+          showToast(err instanceof Error ? err.message : t.toasts.docDeleteError, 'danger');
         } finally {
           setIsMutating(false);
         }
@@ -518,9 +519,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         `/api/orders/${encodeURIComponent(orderId)}/documents/${encodeURIComponent(docId)}/download`,
         `${orderId}-${docTitle}`
       );
-      showToast(`فایل «${docTitle}» دانلود شد.`);
+      showToast(t.toasts.docDownloaded(docTitle));
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'خطا در دانلود فایل', 'danger');
+      showToast(err instanceof Error ? err.message : t.toasts.docDownloadError, 'danger');
     }
   };
 
@@ -532,9 +533,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         { method: 'PATCH' }
       );
       setOrders((prev) => prev.map((o) => (o.id === orderId ? res.order : o)));
-      showToast('وضعیت پرداخت به‌روزرسانی شد.');
+      showToast(t.toasts.paymentUpdated);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'خطا در تغییر وضعیت پرداخت', 'danger');
+      showToast(err instanceof Error ? err.message : t.toasts.paymentError, 'danger');
     } finally {
       setIsMutating(false);
     }
@@ -556,10 +557,10 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         body: JSON.stringify(payload),
       });
       await loadAdminWorkspace();
-      showToast(`سفارش ${res.order.id} ثبت و دعوت‌نامه ارسال شد.`);
+      showToast(t.toasts.orderCreated(res.order.id));
       navigate('admin-orders', { stageFilter: 'all' });
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'خطا در ثبت سفارش جدید', 'danger');
+      showToast(err instanceof Error ? err.message : t.toasts.orderCreateError, 'danger');
     } finally {
       setIsMutating(false);
     }
@@ -578,7 +579,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     try {
       await apiFetch('/api/notifications/read-all', { method: 'POST' });
       setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-      showToast('تمام اعلان‌ها به عنوان خوانده‌شده علامت خورد.');
+      showToast(t.toasts.allNotifsRead);
     } catch {
       // Ignore error
     }
@@ -596,9 +597,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         body: JSON.stringify(payload),
       });
       setTickets((prev) => [res.ticket, ...prev]);
-      showToast('تیکت پشتیبانی شما با موفقیت ثبت شد.');
+      showToast(t.toasts.ticketCreated);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'خطا در ثبت تیکت', 'danger');
+      showToast(err instanceof Error ? err.message : t.toasts.ticketCreateError, 'danger');
     } finally {
       setIsMutating(false);
     }
@@ -613,9 +614,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         { method: 'POST', body: JSON.stringify({ response }) }
       );
       setTickets(res.tickets);
-      showToast('پاسخ کارشناس به تیکت ثبت و برای مشتری ارسال شد.');
+      showToast(t.toasts.ticketReplied);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'خطا در ارسال پاسخ', 'danger');
+      showToast(err instanceof Error ? err.message : t.toasts.ticketReplyError, 'danger');
     } finally {
       setIsMutating(false);
     }
@@ -636,9 +637,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       });
       setShipments((prev) => [res.shipment, ...prev]);
       await loadAdminWorkspace();
-      showToast('محموله جدید با موفقیت ثبت شد.');
+      showToast(t.toasts.shipmentCreated);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'خطا در ثبت محموله', 'danger');
+      showToast(err instanceof Error ? err.message : t.toasts.shipmentCreateError, 'danger');
     } finally {
       setIsMutating(false);
     }
@@ -653,9 +654,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       );
       setShipments(res.shipments);
       await loadAdminWorkspace();
-      showToast('وضعیت محموله تغییر یافت.');
+      showToast(t.toasts.shipmentStatusChanged);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'خطا در تغییر وضعیت محموله', 'danger');
+      showToast(err instanceof Error ? err.message : t.toasts.shipmentStatusError, 'danger');
     } finally {
       setIsMutating(false);
     }
@@ -663,9 +664,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
 
   const deleteShipment = async (shipmentId: string) => {
     requestConfirm({
-      title: 'حذف محموله',
-      message: 'آیا از حذف این رکورد محموله اطمینان دارید؟',
-      confirmLabel: 'حذف محموله',
+      title: t.toasts.deleteShipmentTitle,
+      message: t.toasts.deleteShipmentMessage,
+      confirmLabel: t.toasts.deleteShipmentConfirm,
       tone: 'danger',
       onConfirm: async () => {
         setIsMutating(true);
@@ -676,9 +677,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
           );
           setShipments(res.shipments);
           await loadAdminWorkspace();
-          showToast('محموله با موفقیت حذف شد.', 'warning');
+          showToast(t.toasts.shipmentDeleted, 'warning');
         } catch (err) {
-          showToast(err instanceof Error ? err.message : 'خطا در حذف محموله', 'danger');
+          showToast(err instanceof Error ? err.message : t.toasts.shipmentDeleteError, 'danger');
         } finally {
           setIsMutating(false);
         }
@@ -707,9 +708,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         setLastInviteCode({ email: payload.email, code: res.inviteCode });
       }
       await loadAdminWorkspace();
-      showToast(`کاربر «${payload.name}» با نقش ${payload.roleLabel} اضافه شد.`);
+      showToast(t.toasts.userCreated(payload.name, payload.roleLabel));
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'خطا در ایجاد کاربر', 'danger');
+      showToast(err instanceof Error ? err.message : t.toasts.userCreateError, 'danger');
     } finally {
       setIsMutating(false);
     }
@@ -723,9 +724,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         { method: 'PATCH', body: JSON.stringify({ role, roleLabel }) }
       );
       setUsers(res.users);
-      showToast(`نقش کاربر به «${roleLabel}» تغییر یافت.`);
+      showToast(t.toasts.userRoleChanged(roleLabel));
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'خطا در تغییر نقش', 'danger');
+      showToast(err instanceof Error ? err.message : t.toasts.userRoleError, 'danger');
     } finally {
       setIsMutating(false);
     }
@@ -733,9 +734,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
 
   const deleteUser = async (userId: string) => {
     requestConfirm({
-      title: 'حذف حساب کاربری',
-      message: 'با حذف این کاربر، نشست‌های فعال او لغو و حساب از سامانه حذف می‌شود.',
-      confirmLabel: 'حذف کاربر',
+      title: t.toasts.deleteUserTitle,
+      message: t.toasts.deleteUserMessage,
+      confirmLabel: t.toasts.deleteUserConfirm,
       tone: 'danger',
       onConfirm: async () => {
         setIsMutating(true);
@@ -746,9 +747,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
           );
           setUsers(res.users);
           await loadAdminWorkspace();
-          showToast('حساب کاربر حذف شد.', 'warning');
+          showToast(t.toasts.userDeleted, 'warning');
         } catch (err) {
-          showToast(err instanceof Error ? err.message : 'خطا در حذف کاربر', 'danger');
+          showToast(err instanceof Error ? err.message : t.toasts.userDeleteError, 'danger');
         } finally {
           setIsMutating(false);
         }
@@ -764,9 +765,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         body: JSON.stringify(partial),
       });
       setSettings(res.settings);
-      showToast('تنظیمات سامانه با موفقیت ذخیره شد.');
+      showToast(t.toasts.settingsSaved);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'خطا در ذخیره تنظیمات', 'danger');
+      showToast(err instanceof Error ? err.message : t.toasts.settingsError, 'danger');
     } finally {
       setIsMutating(false);
     }
@@ -778,13 +779,11 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       const res = await apiFetch<{ baleConnected: boolean }>('/api/profile/bale', { method: 'PATCH' });
       setBaleConnected(res.baleConnected);
       showToast(
-        res.baleConnected
-          ? 'اتصال ربات بله برای حساب شما فعال شد.'
-          : 'اتصال ربات بله برای حساب شما موقتاً متوقف شد.',
+        res.baleConnected ? t.toasts.baleEnabled : t.toasts.baleDisabled,
         res.baleConnected ? 'success' : 'warning'
       );
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'خطا در تغییر اتصال بله', 'danger');
+      showToast(err instanceof Error ? err.message : t.toasts.baleError, 'danger');
     } finally {
       setIsMutating(false);
     }
@@ -799,9 +798,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       });
       setAuthUser((prev) => (prev ? { ...prev, avatarUrl: res.avatarUrl } : prev));
       await refreshAuthStatus();
-      showToast('تصویر پروفایل حساب شما به‌روزرسانی شد.');
+      showToast(t.toasts.avatarUpdated);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'خطا در تغییر تصویر پروفایل', 'danger');
+      showToast(err instanceof Error ? err.message : t.toasts.avatarError, 'danger');
     } finally {
       setIsMutating(false);
     }
@@ -828,17 +827,17 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         `/api/admin/reports/export?${params.toString()}`,
         'vehicle-import-report.csv'
       );
-      showToast('فایل گزارش CSV از سرور با موفقیت دانلود شد.');
+      showToast(t.toasts.csvDownloaded);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'خطا در دریافت گزارش', 'danger');
+      showToast(err instanceof Error ? err.message : t.toasts.csvError, 'danger');
     }
   };
 
   const resetDemoData = async () => {
     requestConfirm({
-      title: 'بازنشانی اطلاعات آزمایشی',
-      message: 'تمام تغییرات اخیر در سفارشات، محموله‌ها، تیکت‌ها و تنظیمات به داده‌های اولیه بازمی‌گردد. آیا ادامه می‌دهید؟',
-      confirmLabel: 'بازنشانی کامل',
+      title: t.toasts.resetDemoTitle,
+      message: t.toasts.resetDemoMessage,
+      confirmLabel: t.toasts.resetDemoConfirm,
       tone: 'warning',
       onConfirm: async () => {
         setIsMutating(true);
@@ -862,10 +861,10 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
           setActivities(res.activities);
           setAdminStats(res.stats);
           setAdminOrderStageFilter('all');
-          showToast('اطلاعات دیتابیس به حالت اولیه بازنشانی شد.');
+          showToast(t.toasts.resetDemoSuccess);
         } catch (err) {
           showToast(
-            err instanceof Error ? err.message : 'بازنشانی فقط توسط مدیر سامانه مجاز است.',
+            err instanceof Error ? err.message : t.toasts.resetDemoError,
             'warning'
           );
         } finally {

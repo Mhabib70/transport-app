@@ -3,7 +3,7 @@ import { useApp } from '../context/AppContext';
 import { Modal } from './Modal';
 
 export function AdminAuthModal() {
-  const { showAdminAuthModal, closeAdminAuthModal, authStatus, claimOrLoginAdmin } = useApp();
+  const { showAdminAuthModal, closeAdminAuthModal, authStatus, claimOrLoginAdmin, t } = useApp();
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -22,11 +22,11 @@ export function AdminAuthModal() {
     e.preventDefault();
     setError(null);
     if (password.length < 6) {
-      setError('رمز عبور باید حداقل ۶ کاراکتر باشد.');
+      setError(t.adminAuth.errPasswordLength);
       return;
     }
     if (isFirstRunSetup && password !== confirmPassword) {
-      setError('رمز عبور و تکرار آن یکسان نیستند.');
+      setError(t.adminAuth.errPasswordMismatch);
       return;
     }
     setSubmitting(true);
@@ -35,7 +35,7 @@ export function AdminAuthModal() {
       setPassword('');
       setConfirmPassword('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'احراز هویت ناموفق بود.');
+      setError(err instanceof Error ? err.message : t.adminAuth.errAuthFailed);
     } finally {
       setSubmitting(false);
     }
@@ -45,8 +45,8 @@ export function AdminAuthModal() {
     <Modal
       open={showAdminAuthModal}
       onClose={handleClose}
-      title={isFirstRunSetup ? 'تنظیم اولیه رمز مدیر' : 'ورود به پنل مدیریت'}
-      subtitle={isFirstRunSetup ? 'پیکربندی امنیتی اولیه' : 'احراز هویت مدیر سیستم'}
+      title={isFirstRunSetup ? t.adminAuth.setupTitle : t.adminAuth.loginTitle}
+      subtitle={isFirstRunSetup ? t.adminAuth.setupSubtitle : t.adminAuth.loginSubtitle}
       icon="admin_panel_settings"
       accentBorder
       disableClose={submitting}
@@ -54,10 +54,10 @@ export function AdminAuthModal() {
       <form onSubmit={handleSubmit} className="flex flex-col gap-gutter-md">
         <p className="font-body text-body-md text-ink-muted">
           {authStatus.hasEnvAdminCode
-            ? 'کد دسترسی مدیر تنظیم‌شده در سرور را وارد کنید.'
+            ? t.adminAuth.envCodePrompt
             : isFirstRunSetup
-              ? 'برای اولین ورود، یک رمز عبور مدیریتی (حداقل ۶ کاراکتر) انتخاب کنید تا روی سرور ذخیره شود.'
-              : 'برای دسترسی به پنل مدیریت، رمز عبور مدیر سامانه را وارد کنید.'}
+              ? t.adminAuth.firstRunPrompt
+              : t.adminAuth.loginPrompt}
         </p>
 
         {error && (
@@ -71,7 +71,7 @@ export function AdminAuthModal() {
 
         <label className="flex flex-col gap-gutter-xs">
           <span className="font-label text-label-sm text-ink-muted">
-            {isFirstRunSetup ? 'رمز عبور جدید مدیر *' : 'رمز عبور یا کد دسترسی *'}
+            {isFirstRunSetup ? t.adminAuth.newPassLabel : t.adminAuth.passOrCodeLabel}
           </span>
           <input
             type="password"
@@ -87,7 +87,9 @@ export function AdminAuthModal() {
 
         {isFirstRunSetup && (
           <label className="flex flex-col gap-gutter-xs">
-            <span className="font-label text-label-sm text-ink-muted">تکرار رمز عبور مدیر *</span>
+            <span className="font-label text-label-sm text-ink-muted">
+              {t.adminAuth.confirmPassLabel}
+            </span>
             <input
               type="password"
               dir="ltr"
@@ -107,10 +109,10 @@ export function AdminAuthModal() {
             className="flex-1 rounded-full bg-cta text-on-cta py-gutter-sm px-gutter-lg font-label text-label-sm hover:opacity-90 transition-opacity disabled:opacity-60 whitespace-nowrap"
           >
             {submitting
-              ? 'در حال بررسی...'
+              ? t.common.checking
               : isFirstRunSetup
-                ? 'ثبت رمز و ورود'
-                : 'ورود به مدیریت'}
+                ? t.adminAuth.submitSetup
+                : t.adminAuth.submitLogin}
           </button>
           <button
             type="button"
@@ -118,10 +120,11 @@ export function AdminAuthModal() {
             onClick={handleClose}
             className="rounded-full bg-surface-elevated border border-line text-ink py-gutter-sm px-gutter-lg font-label text-label-sm hover:border-accent transition-colors whitespace-nowrap"
           >
-            انصراف
+            {t.common.cancel}
           </button>
         </div>
       </form>
     </Modal>
   );
 }
+

@@ -4,7 +4,6 @@ import { MaterialIcon } from '../components/MaterialIcon';
 import { Modal } from '../components/Modal';
 import { PageHeader } from '../components/PageHeader';
 import { useApp } from '../context/AppContext';
-import { toPersianDigits } from '../utils/persian';
 
 export function AdminShipmentsScreen() {
   const {
@@ -15,13 +14,16 @@ export function AdminShipmentsScreen() {
     isMutating,
     staffRole,
     navigate,
+    t,
+    formatNumber,
+    localizeText,
   } = useApp();
   const [showModal, setShowModal] = useState(false);
   const [filter, setFilter] = useState<'all' | 'customs' | 'in_transit' | 'delivered'>('all');
 
   const [trackingCode, setTrackingCode] = useState('MSCU1239800');
   const [type, setType] = useState<'sea' | 'domestic'>('sea');
-  const [route, setRoute] = useState('مبدأ: دبی (جبل‌علی) ← مقصد: بندر شهید رجایی');
+  const [route, setRoute] = useState(t.adminShipments.defaultSeaRoute);
   const [orderId, setOrderId] = useState('ORD-1403-0042');
   const [status, setStatus] = useState<'customs' | 'in_transit' | 'delivered'>('customs');
   const [formError, setFormError] = useState('');
@@ -35,21 +37,24 @@ export function AdminShipmentsScreen() {
 
   const statusConfig: Record<string, { label: string; cls: string }> = {
     customs: {
-      label: 'در گمرک',
+      label: t.adminShipments.inCustoms,
       cls: 'bg-warning/12 border border-warning/30 text-warning hover:bg-warning/20',
     },
     in_transit: {
-      label: 'در حال ارسال',
+      label: t.adminShipments.filterInTransit,
       cls: 'bg-surface-elevated border border-line text-brand hover:border-accent',
     },
     delivered: {
-      label: 'تحویل‌شده',
+      label: t.adminShipments.delivered,
       cls: 'bg-success text-on-success border border-success',
     },
   };
 
   const openModal = () => {
     setFormError('');
+    setRoute(
+      type === 'sea' ? t.adminShipments.defaultSeaRoute : t.adminShipments.defaultDomesticRoute
+    );
     setShowModal(true);
   };
 
@@ -62,7 +67,7 @@ export function AdminShipmentsScreen() {
     e.preventDefault();
     setFormError('');
     if (!trackingCode.trim() || !orderId.trim() || !route.trim()) {
-      setFormError('شماره بارنامه، مسیر حرکت و کد سفارش متصل الزامی است.');
+      setFormError(t.adminShipments.errRequired);
       return;
     }
     await createShipment({
@@ -78,9 +83,8 @@ export function AdminShipmentsScreen() {
   return (
     <div className="min-h-screen w-full bg-canvas flex flex-col justify-between pb-24 lg:pb-10">
       <PageHeader
-        title="مدیریت محموله‌ها"
-        kicker="پنل مدیریت عملیات"
-        showThemeToggle
+        title={t.adminShipments.title}
+        kicker={t.adminShipments.kicker}
         actions={
           <button
             type="button"
@@ -88,7 +92,7 @@ export function AdminShipmentsScreen() {
             className="inline-flex items-center gap-gutter-xs rounded-full bg-cta text-on-cta px-gutter-lg py-gutter-sm font-label text-label-sm hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
           >
             <MaterialIcon name="add" className="text-title-md" />
-            <span>محموله جدید</span>
+            <span>{t.adminShipments.newShipmentBtn}</span>
           </button>
         }
       />
@@ -97,21 +101,27 @@ export function AdminShipmentsScreen() {
         {/* Shipment KPI Row */}
         <section className="grid grid-cols-3 gap-gutter-sm lg:gap-gutter-md">
           <div className="rounded-lg bg-surface-card border border-line card-elevated p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-xs">
-            <span className="font-label text-label-sm text-ink-muted">کل محموله‌ها</span>
+            <span className="font-label text-label-sm text-ink-muted">
+              {t.adminShipments.totalShipments}
+            </span>
             <span className="font-headline text-title-lg lg:text-headline-md text-ink tabular-nums">
-              {toPersianDigits(totalCount)}
+              {formatNumber(totalCount)}
             </span>
           </div>
           <div className="rounded-lg bg-surface-card border border-line card-elevated p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-xs">
-            <span className="font-label text-label-sm text-ink-muted">در گمرک</span>
+            <span className="font-label text-label-sm text-ink-muted">
+              {t.adminShipments.inCustoms}
+            </span>
             <span className="font-headline text-title-lg lg:text-headline-md text-warning tabular-nums">
-              {toPersianDigits(customsCount)}
+              {formatNumber(customsCount)}
             </span>
           </div>
           <div className="rounded-lg bg-surface-card border border-line card-elevated p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-xs">
-            <span className="font-label text-label-sm text-ink-muted">تحویل‌شده</span>
+            <span className="font-label text-label-sm text-ink-muted">
+              {t.adminShipments.delivered}
+            </span>
             <span className="font-headline text-title-lg lg:text-headline-md text-success tabular-nums">
-              {toPersianDigits(deliveredCount)}
+              {formatNumber(deliveredCount)}
             </span>
           </div>
         </section>
@@ -119,10 +129,10 @@ export function AdminShipmentsScreen() {
         {/* Status Filter Tabs */}
         <div className="flex items-center gap-gutter-xs overflow-x-auto pb-gutter-xs">
           {[
-            { key: 'all' as const, label: 'همه محموله‌ها' },
-            { key: 'customs' as const, label: 'در گمرک' },
-            { key: 'in_transit' as const, label: 'در حال ارسال' },
-            { key: 'delivered' as const, label: 'تحویل‌شده' },
+            { key: 'all' as const, label: t.adminShipments.filterAll },
+            { key: 'customs' as const, label: t.adminShipments.filterCustoms },
+            { key: 'in_transit' as const, label: t.adminShipments.filterInTransit },
+            { key: 'delivered' as const, label: t.adminShipments.filterDelivered },
           ].map((f) => (
             <button
               key={f.key}
@@ -144,15 +154,19 @@ export function AdminShipmentsScreen() {
             icon="local_shipping"
             title={
               filter === 'all'
-                ? 'هیچ محموله‌ای در سامانه ثبت نشده است'
-                : 'محموله‌ای با این وضعیت یافت نشد'
+                ? t.adminShipments.emptyAllTitle
+                : t.adminShipments.emptyFilteredTitle
             }
             description={
               filter === 'all'
-                ? 'برای آغاز ردیابی بارنامه‌های دریایی یا حمل داخلی، اولین محموله را ثبت کنید.'
-                : 'فیلتر وضعیت را تغییر دهید یا یک محموله جدید به شبکه حمل‌ونقل اضافه کنید.'
+                ? t.adminShipments.emptyAllDesc
+                : t.adminShipments.emptyFilteredDesc
             }
-            actionLabel={filter === 'all' ? 'ثبت محموله جدید' : 'نمایش همه محموله‌ها'}
+            actionLabel={
+              filter === 'all'
+                ? t.adminShipments.emptyAllAction
+                : t.adminShipments.emptyFilteredAction
+            }
             onAction={() => (filter === 'all' ? openModal() : setFilter('all'))}
           />
         ) : (
@@ -167,12 +181,14 @@ export function AdminShipmentsScreen() {
                   <div className="flex items-start justify-between gap-gutter-sm">
                     <div className="flex flex-col gap-gutter-xs min-w-0">
                       <span className="font-label text-label-sm text-ink-muted">
-                        {shp.type === 'sea' ? 'حمل دریایی بین‌المللی' : 'حمل داخلی ایران'}
+                        {shp.type === 'sea'
+                          ? t.adminShipments.typeSea
+                          : t.adminShipments.typeDomestic}
                       </span>
                       <button
                         type="button"
                         onClick={() => navigate('admin-order-detail', { orderId: shp.orderId })}
-                        className="bidi-ltr font-title text-title-md text-ink tabular-nums hover:text-brand transition-colors text-right truncate"
+                        className="bidi-ltr font-title text-title-md text-ink tabular-nums hover:text-brand transition-colors text-start truncate"
                       >
                         {shp.trackingCode}
                       </button>
@@ -183,7 +199,7 @@ export function AdminShipmentsScreen() {
                         type="button"
                         disabled={isMutating}
                         onClick={() => void cycleShipmentStatus(shp.id)}
-                        title="تغییر مرحله وضعیت محموله"
+                        title={t.adminShipments.cycleTooltip}
                         className={`px-gutter-md py-gutter-xs rounded-full font-label text-label-sm transition-colors disabled:opacity-60 whitespace-nowrap ${badge.cls}`}
                       >
                         {badge.label}
@@ -192,7 +208,7 @@ export function AdminShipmentsScreen() {
                         <button
                           type="button"
                           disabled={isMutating}
-                          aria-label={`حذف محموله ${shp.trackingCode}`}
+                          aria-label={t.adminShipments.deleteAria(shp.trackingCode)}
                           onClick={() => void deleteShipment(shp.id)}
                           className="w-9 h-9 rounded-full bg-danger/12 text-danger hover:bg-danger hover:text-on-danger inline-flex items-center justify-center transition-colors disabled:opacity-50"
                         >
@@ -203,7 +219,7 @@ export function AdminShipmentsScreen() {
                   </div>
 
                   <p className="font-body text-body-md text-ink-muted leading-relaxed">
-                    {shp.route}
+                    {localizeText(shp.route)}
                   </p>
 
                   <div className="flex items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-line font-label text-label-sm text-ink-muted tabular-nums">
@@ -212,10 +228,10 @@ export function AdminShipmentsScreen() {
                       onClick={() => navigate('admin-order-detail', { orderId: shp.orderId })}
                       className="inline-flex items-center gap-gutter-xs hover:text-brand transition-colors min-w-0 truncate"
                     >
-                      <span>سفارش متصل:</span>
+                      <span>{t.adminShipments.linkedOrder}</span>
                       <span className="bidi-ltr text-ink">{shp.orderId}</span>
                     </button>
-                    <span className="shrink-0">{shp.date}</span>
+                    <span className="shrink-0">{formatNumber(shp.date)}</span>
                   </div>
                 </article>
               );
@@ -227,14 +243,14 @@ export function AdminShipmentsScreen() {
       <Modal
         open={showModal}
         onClose={closeModal}
-        title="ثبت محموله جدید"
-        subtitle="اتصال بارنامه دریایی یا داخلی به پرونده سفارش"
+        title={t.adminShipments.modalTitle}
+        subtitle={t.adminShipments.modalSubtitle}
         icon="local_shipping"
       >
         <form onSubmit={handleAdd} className="flex flex-col gap-gutter-md">
           <label className="flex flex-col gap-gutter-xs">
             <span className="font-label text-label-sm text-ink-muted">
-              شماره بارنامه یا کد حمل <span className="text-danger">*</span>
+              {t.adminShipments.trackingCodeLabel} <span className="text-danger">*</span>
             </span>
             <input
               type="text"
@@ -250,7 +266,9 @@ export function AdminShipmentsScreen() {
           </label>
 
           <label className="flex flex-col gap-gutter-xs">
-            <span className="font-label text-label-sm text-ink-muted">نوع حمل</span>
+            <span className="font-label text-label-sm text-ink-muted">
+              {t.adminShipments.typeLabel}
+            </span>
             <select
               value={type}
               onChange={(e) => {
@@ -258,20 +276,20 @@ export function AdminShipmentsScreen() {
                 setType(nextType);
                 setRoute(
                   nextType === 'sea'
-                    ? 'مبدأ: دبی (جبل‌علی) ← مقصد: بندر شهید رجایی'
-                    : 'مبدأ: بندرعباس ← مقصد: تهران'
+                    ? t.adminShipments.defaultSeaRoute
+                    : t.adminShipments.defaultDomesticRoute
                 );
               }}
               className="w-full rounded-md bg-surface-subtle border border-line px-gutter-lg py-gutter-sm font-body text-body-md text-ink focus:border-accent focus:outline-none"
             >
-              <option value="sea">حمل دریایی بین‌المللی</option>
-              <option value="domestic">حمل داخلی ایران</option>
+              <option value="sea">{t.adminShipments.typeSea}</option>
+              <option value="domestic">{t.adminShipments.typeDomestic}</option>
             </select>
           </label>
 
           <label className="flex flex-col gap-gutter-xs">
             <span className="font-label text-label-sm text-ink-muted">
-              مسیر حرکت <span className="text-danger">*</span>
+              {t.adminShipments.routeLabel} <span className="text-danger">*</span>
             </span>
             <input
               type="text"
@@ -280,7 +298,7 @@ export function AdminShipmentsScreen() {
                 setRoute(e.target.value);
                 setFormError('');
               }}
-              placeholder="مبدأ ← مقصد"
+              placeholder={t.adminShipments.routePlaceholder}
               className="w-full rounded-md bg-surface-subtle border border-line px-gutter-lg py-gutter-sm font-body text-body-md text-ink focus:border-accent focus:outline-none"
             />
           </label>
@@ -288,7 +306,7 @@ export function AdminShipmentsScreen() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
             <label className="flex flex-col gap-gutter-xs">
               <span className="font-label text-label-sm text-ink-muted">
-                کد سفارش متصل <span className="text-danger">*</span>
+                {t.adminShipments.linkedOrderLabel} <span className="text-danger">*</span>
               </span>
               <input
                 type="text"
@@ -304,7 +322,9 @@ export function AdminShipmentsScreen() {
             </label>
 
             <label className="flex flex-col gap-gutter-xs">
-              <span className="font-label text-label-sm text-ink-muted">وضعیت اولیه</span>
+              <span className="font-label text-label-sm text-ink-muted">
+                {t.adminShipments.initialStatusLabel}
+              </span>
               <select
                 value={status}
                 onChange={(e) =>
@@ -312,9 +332,9 @@ export function AdminShipmentsScreen() {
                 }
                 className="w-full rounded-md bg-surface-subtle border border-line px-gutter-lg py-gutter-sm font-body text-body-md text-ink focus:border-accent focus:outline-none"
               >
-                <option value="customs">در گمرک</option>
-                <option value="in_transit">در حال ارسال</option>
-                <option value="delivered">تحویل‌شده</option>
+                <option value="customs">{t.adminShipments.filterCustoms}</option>
+                <option value="in_transit">{t.adminShipments.filterInTransit}</option>
+                <option value="delivered">{t.adminShipments.filterDelivered}</option>
               </select>
             </label>
           </div>
@@ -334,14 +354,14 @@ export function AdminShipmentsScreen() {
               disabled={isMutating}
               className="flex-1 rounded-full bg-cta text-on-cta py-gutter-sm px-gutter-lg font-label text-label-sm hover:opacity-90 transition-opacity disabled:opacity-60"
             >
-              {isMutating ? 'در حال ثبت...' : 'ثبت محموله'}
+              {isMutating ? t.common.submitting : t.adminShipments.submitBtn}
             </button>
             <button
               type="button"
               onClick={closeModal}
               className="rounded-full bg-surface-elevated border border-line text-ink py-gutter-sm px-gutter-lg font-label text-label-sm hover:border-accent transition-colors"
             >
-              انصراف
+              {t.common.cancel}
             </button>
           </div>
         </form>

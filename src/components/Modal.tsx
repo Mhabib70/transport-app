@@ -1,4 +1,5 @@
 import React, { useEffect, useId } from 'react';
+import { useLanguage } from '../context/LanguageContext';
 import { MaterialIcon } from './MaterialIcon';
 
 interface ModalProps {
@@ -25,6 +26,7 @@ export function Modal({
   children,
 }: ModalProps) {
   const titleId = useId();
+  const { t } = useLanguage();
 
   useEffect(() => {
     if (!open) return;
@@ -91,7 +93,7 @@ export function Modal({
             <button
               type="button"
               onClick={onClose}
-              aria-label="بستن پنجره"
+              aria-label={t.common.closeModal}
               className="w-9 h-9 rounded-full bg-surface-subtle border border-line inline-flex items-center justify-center text-ink-muted hover:text-ink hover:border-accent transition-colors shrink-0"
             >
               <MaterialIcon name="close" className="text-title-md" />

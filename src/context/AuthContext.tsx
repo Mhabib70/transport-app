@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { ApiError, apiFetch, getMemoryAuthToken, setMemoryAuthToken } from '../api/client';
 import type { AuthUser, ScreenId, UserRole } from '../types';
+import { useLanguage } from './LanguageContext';
 import { screenToHash, useNavigationState } from './NavigationContext';
 
 export interface AuthStatus {
@@ -60,6 +61,7 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const { t } = useLanguage();
   const {
     initialRoute,
     selectedOrderId,
@@ -195,9 +197,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await applyAuthenticatedUser(res.token, res.user);
       setCurrentScreen('dashboard');
       window.location.hash = '#/dashboard';
-      showToast(`خوش آمدید، ${res.user.name}`);
+      showToast(t.toasts.welcome(res.user.name));
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'خطا در ورود', 'danger');
+      showToast(err instanceof Error ? err.message : t.toasts.loginError, 'danger');
     }
   };
 
@@ -211,13 +213,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const isAdmin = res.user.role !== 'customer';
       setCurrentScreen(isAdmin ? 'admin-dashboard' : 'dashboard');
       window.location.hash = screenToHash(isAdmin ? 'admin-dashboard' : 'dashboard');
-      showToast(isAdmin ? 'ورود به پنل مدیریت با موفقیت انجام شد.' : `خوش آمدید، ${res.user.name}`);
+      showToast(isAdmin ? t.toasts.adminLoginSuccess : t.toasts.welcome(res.user.name));
     } catch (err) {
       if (err instanceof ApiError && err.needsAdminClaim) {
         setPendingAdminScreen('admin-dashboard');
         setShowAdminAuthModal(true);
       }
-      showToast(err instanceof Error ? err.message : 'ایمیل یا رمز عبور نادرست است.', 'danger');
+      showToast(err instanceof Error ? err.message : t.toasts.loginError, 'danger');
     }
   };
 
@@ -235,9 +237,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await applyAuthenticatedUser(res.token, res.user);
       setCurrentScreen('dashboard');
       window.location.hash = '#/dashboard';
-      showToast(`حساب کاربری ${res.user.name} با موفقیت ایجاد شد.`);
+      showToast(t.toasts.registerSuccess(res.user.name));
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'خطا در ثبت‌نام', 'danger');
+      showToast(err instanceof Error ? err.message : t.toasts.registerError, 'danger');
     }
   };
 
@@ -255,10 +257,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const isAdmin = res.user.role !== 'customer';
       setCurrentScreen(isAdmin ? 'admin-dashboard' : 'dashboard');
       window.location.hash = screenToHash(isAdmin ? 'admin-dashboard' : 'dashboard');
-      showToast(`حساب کاربری ${res.user.name} فعال‌سازی و وارد سامانه شد.`);
+      showToast(t.toasts.inviteActivated(res.user.name));
       return true;
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'خطا در فعال‌سازی حساب', 'danger');
+      showToast(err instanceof Error ? err.message : t.toasts.inviteError, 'danger');
       return false;
     }
   };
@@ -272,7 +274,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       showToast(res.message);
       return true;
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'خطا در ثبت درخواست بازیابی', 'danger');
+      showToast(err instanceof Error ? err.message : t.toasts.resetError, 'danger');
       return false;
     }
   };
@@ -290,9 +292,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setPendingAdminScreen(null);
       setCurrentScreen(target);
       window.location.hash = screenToHash(target, selectedOrderId);
-      showToast('ورود به پنل مدیریت با موفقیت انجام شد.');
+      showToast(t.toasts.adminLoginSuccess);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'خطا در احراز هویت مدیر', 'danger');
+      showToast(err instanceof Error ? err.message : t.toasts.adminAuthError, 'danger');
       throw err;
     }
   };
@@ -303,10 +305,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         method: 'POST',
         body: JSON.stringify({ newPassword }),
       });
-      showToast('رمز عبور حساب شما با موفقیت تغییر یافت.');
+      showToast(t.toasts.passwordChanged);
       return true;
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'خطا در تغییر رمز عبور', 'danger');
+      showToast(err instanceof Error ? err.message : t.toasts.passwordChangeError, 'danger');
       return false;
     }
   };
@@ -336,7 +338,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setAuthUser,
         userRole,
         staffRole: authUser?.role ?? 'customer',
-        currentUserName: authUser?.name ?? 'کاربر سامانه',
+        currentUserName: authUser?.name ?? t.common.systemUser,
         currentUserEmail: authUser?.email ?? '',
         currentUserPhone: authUser?.phone ?? '',
         baleConnected,

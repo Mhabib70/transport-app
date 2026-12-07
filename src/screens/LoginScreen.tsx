@@ -4,7 +4,6 @@ import { Modal } from '../components/Modal';
 import { UserAvatar } from '../components/UserAvatar';
 import { PORSCHE_CAYENNE_IMAGE } from '../constants/assets';
 import { useApp } from '../context/AppContext';
-import { toPersianDigits } from '../utils/persian';
 
 export function LoginScreen() {
   const {
@@ -15,8 +14,9 @@ export function LoginScreen() {
     acceptInvite,
     requestPasswordReset,
     navigate,
-    theme,
-    toggleTheme,
+    t,
+    isRtl,
+    formatNumber,
   } = useApp();
 
   const [mode, setMode] = useState<'login' | 'register' | 'invite'>('login');
@@ -34,6 +34,8 @@ export function LoginScreen() {
   const [recoveryError, setRecoveryError] = useState<string | null>(null);
   const [sendingReset, setSendingReset] = useState(false);
 
+  const ltrInputWithLeadingIconCls = isRtl ? 'pr-10 pl-gutter-lg' : 'pl-10 pr-gutter-lg';
+
   const switchMode = (nextMode: 'login' | 'register' | 'invite') => {
     setMode(nextMode);
     setFormError(null);
@@ -44,19 +46,19 @@ export function LoginScreen() {
     setFormError(null);
 
     if (!email.trim() || !email.includes('@')) {
-      setFormError('لطفاً یک نشانی ایمیل معتبر وارد کنید.');
+      setFormError(t.login.errInvalidEmail);
       return;
     }
     if (password.length < 6) {
-      setFormError('رمز عبور باید حداقل ۶ کاراکتر باشد.');
+      setFormError(t.login.errPasswordLength);
       return;
     }
     if (mode === 'register' && !name.trim()) {
-      setFormError('وارد کردن نام و نام خانوادگی برای ثبت‌نام الزامی است.');
+      setFormError(t.login.errNameRequired);
       return;
     }
     if (mode === 'invite' && !inviteCode.trim()) {
-      setFormError('لطفاً کد دعوت دریافت‌شده از مدیر را وارد کنید.');
+      setFormError(t.login.errInviteRequired);
       return;
     }
 
@@ -87,7 +89,7 @@ export function LoginScreen() {
     e.preventDefault();
     setRecoveryError(null);
     if (!recoveryEmail.trim() || !recoveryEmail.includes('@')) {
-      setRecoveryError('لطفاً ایمیل معتبر حساب خود را وارد کنید.');
+      setRecoveryError(t.login.errRecoveryEmail);
       return;
     }
     setSendingReset(true);
@@ -104,50 +106,42 @@ export function LoginScreen() {
 
   return (
     <div className="min-h-screen w-full bg-canvas flex flex-col justify-center px-page-margin md:px-gutter-xl py-gutter-xl relative overflow-hidden">
-      <button
-        type="button"
-        onClick={toggleTheme}
-        aria-label={theme === 'dark' ? 'تغییر به حالت روشن' : 'تغییر به حالت تیره'}
-        className="fixed top-4 left-4 z-30 inline-flex items-center gap-gutter-xs rounded-full bg-surface-card border border-line card-elevated px-gutter-md py-gutter-xs font-label text-label-sm text-brand hover:border-accent transition-colors whitespace-nowrap"
-      >
-        <MaterialIcon name={theme === 'dark' ? 'light_mode' : 'dark_mode'} className="text-title-md" />
-        <span>{theme === 'dark' ? 'حالت روشن' : 'حالت تیره'}</span>
-      </button>
-
-      <div className="relative z-10 w-full max-w-md lg:max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl lg:gap-12 items-center pt-10 lg:pt-0">
+      <div className="relative z-10 w-full max-w-md lg:max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl lg:gap-12 items-center pt-2 lg:pt-0">
         {/* Desktop Brand Showcase Column / Mobile Compact Brand Header */}
-        <header className="lg:col-span-6 flex flex-col items-center lg:items-start text-center lg:text-right gap-gutter-md lg:gap-gutter-lg">
+        <header className="lg:col-span-6 flex flex-col items-center lg:items-start text-center lg:text-start gap-gutter-md lg:gap-gutter-lg">
           <div className="flex items-center gap-gutter-md">
             <span className="w-12 h-12 lg:w-14 lg:h-14 rounded-full bg-surface-card border border-accent card-elevated inline-flex items-center justify-center text-brand shrink-0">
               <MaterialIcon name="directions_car" className="text-headline-md" />
             </span>
             <span className="font-headline text-title-lg lg:text-headline-md text-brand">
-              سامانه هوشمند رهگیری واردات خودرو
+              {t.appName}
             </span>
           </div>
 
           <h2 className="hidden lg:block font-headline text-display-lg text-ink leading-tight text-balance">
-            نظارت دقیق بر واردات خودرو از دبی تا ترخیص و تحویل نهایی
+            {t.login.heroHeadline}
           </h2>
           <p className="hidden lg:block font-body text-body-lg text-ink-muted max-w-xl">
-            مشاهده لحظه‌ای موقعیت محموله، وضعیت مسیر سبز و زرد گمرک، مدارک بارنامه بین‌المللی و اطلاع‌رسانی خودکار در یک پورتال یکپارچه وب و موبایل.
+            {t.login.heroSubtitle}
           </p>
 
           {/* Studio Automotive Preview & Corridor Visual (Desktop) */}
           <div className="hidden lg:block w-full rounded-lg overflow-hidden border border-line bg-surface-card card-elevated relative h-48">
             <SafeImage
               src={PORSCHE_CAYENNE_IMAGE}
-              alt="نمای خودرو وارداتی در شوروم دبی"
+              alt={t.login.heroImageAlt}
               className="w-full h-full object-cover"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent flex flex-col justify-end p-gutter-lg text-white">
               <div className="flex items-center justify-between gap-gutter-md">
                 <div className="flex flex-col">
-                  <span className="font-label text-label-sm text-white/75">مسیر لجستیک فعال</span>
-                  <span className="font-title text-title-md">دبی (جبل‌علی) ← بندر شهید رجایی ← تهران</span>
+                  <span className="font-label text-label-sm text-white/75">
+                    {t.login.activeCorridor}
+                  </span>
+                  <span className="font-title text-title-md">{t.login.corridorRoute}</span>
                 </div>
                 <span className="font-label text-label-sm text-[#EAC169] tabular-nums shrink-0">
-                  ۶ ایستگاه کنترلی
+                  {t.login.checkpoints}
                 </span>
               </div>
             </div>
@@ -155,16 +149,28 @@ export function LoginScreen() {
 
           <div className="hidden lg:grid grid-cols-3 gap-gutter-md w-full">
             <div className="rounded-lg bg-surface-card border border-line card-elevated p-gutter-md flex flex-col gap-gutter-xs">
-              <span className="font-headline text-title-lg text-brand tabular-nums">۶ مرحله</span>
-              <span className="font-label text-label-sm text-ink-muted">رهگیری گام‌به‌گام</span>
+              <span className="font-headline text-title-lg text-brand tabular-nums">
+                {t.login.statStagesValue}
+              </span>
+              <span className="font-label text-label-sm text-ink-muted">
+                {t.login.statStagesLabel}
+              </span>
             </div>
             <div className="rounded-lg bg-surface-card border border-line card-elevated p-gutter-md flex flex-col gap-gutter-xs">
-              <span className="font-headline text-title-lg text-success tabular-nums">گمرک EPL</span>
-              <span className="font-label text-label-sm text-ink-muted">استعلام وضعیت کوتاژ</span>
+              <span className="font-headline text-title-lg text-success tabular-nums">
+                {t.login.statCustomsValue}
+              </span>
+              <span className="font-label text-label-sm text-ink-muted">
+                {t.login.statCustomsLabel}
+              </span>
             </div>
             <div className="rounded-lg bg-surface-card border border-line card-elevated p-gutter-md flex flex-col gap-gutter-xs">
-              <span className="font-headline text-title-lg text-warning tabular-nums">آنی</span>
-              <span className="font-label text-label-sm text-ink-muted">اعلان بله و پیامک</span>
+              <span className="font-headline text-title-lg text-warning tabular-nums">
+                {t.login.statInstantValue}
+              </span>
+              <span className="font-label text-label-sm text-ink-muted">
+                {t.login.statInstantLabel}
+              </span>
             </div>
           </div>
         </header>
@@ -175,14 +181,12 @@ export function LoginScreen() {
             <div className="flex flex-col gap-gutter-xs text-center">
               <h1 className="font-headline text-headline-md text-ink text-balance">
                 {mode === 'login'
-                  ? 'ورود به سامانه'
+                  ? t.login.titleLogin
                   : mode === 'invite'
-                    ? 'فعال‌سازی حساب با کد دعوت'
-                    : 'ثبت‌نام مشتری جدید'}
+                    ? t.login.titleInvite
+                    : t.login.titleRegister}
               </h1>
-              <p className="font-body text-body-md text-ink-muted">
-                پیگیری لحظه‌ای واردات خودرو از دبی به ایران
-              </p>
+              <p className="font-body text-body-md text-ink-muted">{t.login.subtitle}</p>
             </div>
 
             <div className="grid grid-cols-3 gap-gutter-xs p-1 rounded-full bg-surface-subtle border border-line">
@@ -195,7 +199,7 @@ export function LoginScreen() {
                     : 'text-ink-muted hover:text-ink'
                 }`}
               >
-                ورود به حساب
+                {t.login.tabLogin}
               </button>
               <button
                 type="button"
@@ -206,7 +210,7 @@ export function LoginScreen() {
                     : 'text-ink-muted hover:text-ink'
                 }`}
               >
-                ثبت‌نام جدید
+                {t.login.tabRegister}
               </button>
               <button
                 type="button"
@@ -217,7 +221,7 @@ export function LoginScreen() {
                     : 'text-ink-muted hover:text-ink'
                 }`}
               >
-                کد دعوت
+                {t.login.tabInvite}
               </button>
             </div>
 
@@ -235,12 +239,12 @@ export function LoginScreen() {
               {mode === 'invite' && (
                 <label className="flex flex-col gap-gutter-xs">
                   <span className="font-label text-label-sm text-ink-muted">
-                    کد دعوت یک‌بارمصرف *
+                    {t.login.inviteCodeLabel}
                   </span>
                   <div className="relative flex items-center">
                     <MaterialIcon
                       name="vpn_key"
-                      className="absolute right-3 text-ink-muted text-title-md"
+                      className="absolute start-3 text-ink-muted text-title-md"
                     />
                     <input
                       type="text"
@@ -249,7 +253,7 @@ export function LoginScreen() {
                       onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
                       placeholder="A1B2C3D4E5F6"
                       required
-                      className="w-full rounded-md bg-surface-subtle border border-line pr-10 pl-gutter-lg py-gutter-md font-body text-body-md text-ink text-left tabular-nums placeholder:text-ink-muted/70 focus:border-accent focus:outline-none"
+                      className={`w-full rounded-md bg-surface-subtle border border-line ${ltrInputWithLeadingIconCls} py-gutter-md font-body text-body-md text-ink text-left tabular-nums placeholder:text-ink-muted/70 focus:border-accent focus:outline-none`}
                     />
                   </div>
                 </label>
@@ -259,30 +263,32 @@ export function LoginScreen() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
                   <label className="flex flex-col gap-gutter-xs">
                     <span className="font-label text-label-sm text-ink-muted">
-                      نام و نام خانوادگی *
+                      {t.login.fullNameLabel}
                     </span>
                     <div className="relative flex items-center">
                       <MaterialIcon
                         name="person"
-                        className="absolute right-3 text-ink-muted text-title-md"
+                        className="absolute start-3 text-ink-muted text-title-md"
                       />
                       <input
                         type="text"
                         value={name}
                         onChange={(e) => setName(e.target.value)}
-                        placeholder="مثلاً: رضا کریمی"
+                        placeholder={t.login.fullNamePlaceholder}
                         required
-                        className="w-full rounded-md bg-surface-subtle border border-line pr-10 pl-gutter-lg py-gutter-md font-body text-body-md text-ink placeholder:text-ink-muted/70 focus:border-accent focus:outline-none"
+                        className="w-full rounded-md bg-surface-subtle border border-line ps-10 pe-gutter-lg py-gutter-md font-body text-body-md text-ink placeholder:text-ink-muted/70 focus:border-accent focus:outline-none"
                       />
                     </div>
                   </label>
 
                   <label className="flex flex-col gap-gutter-xs">
-                    <span className="font-label text-label-sm text-ink-muted">شماره موبایل</span>
+                    <span className="font-label text-label-sm text-ink-muted">
+                      {t.login.phoneLabel}
+                    </span>
                     <div className="relative flex items-center">
                       <MaterialIcon
                         name="call"
-                        className="absolute right-3 text-ink-muted text-title-md"
+                        className="absolute start-3 text-ink-muted text-title-md"
                       />
                       <input
                         type="tel"
@@ -290,7 +296,7 @@ export function LoginScreen() {
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
                         placeholder="09120000000"
-                        className="w-full rounded-md bg-surface-subtle border border-line pr-10 pl-gutter-lg py-gutter-md font-body text-body-md text-ink text-left tabular-nums placeholder:text-ink-muted/70 focus:border-accent focus:outline-none"
+                        className={`w-full rounded-md bg-surface-subtle border border-line ${ltrInputWithLeadingIconCls} py-gutter-md font-body text-body-md text-ink text-left tabular-nums placeholder:text-ink-muted/70 focus:border-accent focus:outline-none`}
                       />
                     </div>
                   </label>
@@ -298,11 +304,13 @@ export function LoginScreen() {
               )}
 
               <label className="flex flex-col gap-gutter-xs">
-                <span className="font-label text-label-sm text-ink-muted">ایمیل *</span>
+                <span className="font-label text-label-sm text-ink-muted">
+                  {t.login.emailLabel}
+                </span>
                 <div className="relative flex items-center">
                   <MaterialIcon
                     name="mail"
-                    className="absolute right-3 text-ink-muted text-title-md"
+                    className="absolute start-3 text-ink-muted text-title-md"
                   />
                   <input
                     type="email"
@@ -311,19 +319,19 @@ export function LoginScreen() {
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="name@example.com"
                     required
-                    className="w-full rounded-md bg-surface-subtle border border-line pr-10 pl-gutter-lg py-gutter-md font-body text-body-md text-ink text-left placeholder:text-ink-muted/70 focus:border-accent focus:outline-none"
+                    className={`w-full rounded-md bg-surface-subtle border border-line ${ltrInputWithLeadingIconCls} py-gutter-md font-body text-body-md text-ink text-left placeholder:text-ink-muted/70 focus:border-accent focus:outline-none`}
                   />
                 </div>
               </label>
 
               <label className="flex flex-col gap-gutter-xs">
                 <span className="font-label text-label-sm text-ink-muted">
-                  {mode === 'invite' ? 'رمز عبور جدید (حداقل ۶ کاراکتر) *' : 'رمز عبور *'}
+                  {mode === 'invite' ? t.login.newPasswordInviteLabel : t.login.passwordLabel}
                 </span>
                 <div className="relative flex items-center">
                   <MaterialIcon
                     name="lock"
-                    className="absolute right-3 text-ink-muted text-title-md"
+                    className="absolute start-3 text-ink-muted text-title-md"
                   />
                   <input
                     type={showPassword ? 'text' : 'password'}
@@ -333,13 +341,13 @@ export function LoginScreen() {
                     placeholder="••••••••"
                     required
                     minLength={6}
-                    className="w-full rounded-md bg-surface-subtle border border-line pr-10 pl-10 py-gutter-md font-body text-body-md text-ink text-left placeholder:text-ink-muted/70 focus:border-accent focus:outline-none"
+                    className="w-full rounded-md bg-surface-subtle border border-line px-10 py-gutter-md font-body text-body-md text-ink text-left placeholder:text-ink-muted/70 focus:border-accent focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
-                    aria-label={showPassword ? 'مخفی کردن رمز عبور' : 'نمایش رمز عبور'}
-                    className="absolute left-3 text-ink-muted hover:text-ink transition-colors"
+                    aria-label={showPassword ? t.login.hidePassword : t.login.showPassword}
+                    className="absolute end-3 text-ink-muted hover:text-ink transition-colors"
                   >
                     <MaterialIcon
                       name={showPassword ? 'visibility_off' : 'visibility'}
@@ -356,12 +364,12 @@ export function LoginScreen() {
               >
                 <span>
                   {submitting
-                    ? 'در حال پردازش...'
+                    ? t.common.processing
                     : mode === 'login'
-                      ? 'ورود به حساب'
+                      ? t.login.submitLogin
                       : mode === 'invite'
-                        ? 'تنظیم رمز و فعال‌سازی حساب'
-                        : 'تکمیل ثبت‌نام و ورود'}
+                        ? t.login.submitInvite
+                        : t.login.submitRegister}
                 </span>
               </button>
             </form>
@@ -369,7 +377,7 @@ export function LoginScreen() {
             {/* Divider */}
             <div className="flex items-center gap-gutter-md">
               <span className="flex-1 h-px bg-line" />
-              <span className="font-label text-label-sm text-ink-muted">دسترسی سریع</span>
+              <span className="font-label text-label-sm text-ink-muted">{t.login.quickAccess}</span>
               <span className="flex-1 h-px bg-line" />
             </div>
 
@@ -382,7 +390,7 @@ export function LoginScreen() {
                       key={acc.id}
                       type="button"
                       onClick={() => void loginDemoCustomer(acc.email)}
-                      className="flex items-center gap-gutter-sm rounded-lg bg-surface-subtle border border-line px-gutter-md py-gutter-sm text-right hover:border-accent transition-colors"
+                      className="flex items-center gap-gutter-sm rounded-lg bg-surface-subtle border border-line px-gutter-md py-gutter-sm text-start hover:border-accent transition-colors"
                     >
                       <UserAvatar src={acc.avatarUrl} name={acc.name} size="sm" />
                       <div className="flex flex-col min-w-0">
@@ -390,7 +398,7 @@ export function LoginScreen() {
                           {acc.name}
                         </span>
                         <span className="font-label text-label-sm text-brand tabular-nums">
-                          {toPersianDigits(acc.ordersCount)} سفارش · ورود تستی
+                          {t.login.demoOrderLogin(formatNumber(acc.ordersCount))}
                         </span>
                       </div>
                     </button>
@@ -403,7 +411,7 @@ export function LoginScreen() {
                   className="inline-flex items-center justify-center gap-gutter-xs rounded-full bg-surface-subtle border border-line text-ink py-gutter-sm px-gutter-md font-label text-label-sm transition-colors hover:border-accent whitespace-nowrap"
                 >
                   <MaterialIcon name="account_circle" className="text-title-md text-brand shrink-0" />
-                  <span>ورود نمونه مشتری</span>
+                  <span>{t.login.demoCustomerFallback}</span>
                 </button>
               )}
 
@@ -413,7 +421,7 @@ export function LoginScreen() {
                 className="w-full inline-flex items-center justify-center gap-gutter-xs rounded-full bg-surface-subtle border border-line text-brand py-gutter-sm px-gutter-md font-label text-label-sm transition-colors hover:border-accent whitespace-nowrap"
               >
                 <MaterialIcon name="admin_panel_settings" className="text-title-md shrink-0" />
-                <span>ورود مدیر سامانه</span>
+                <span>{t.login.adminShortcut}</span>
               </button>
             </div>
 
@@ -427,11 +435,9 @@ export function LoginScreen() {
                 }}
                 className="font-label text-label-sm text-brand hover:underline"
               >
-                رمز عبور را فراموش کرده‌اید؟
+                {t.login.forgotPassword}
               </button>
-              <p className="font-label text-label-sm text-ink-muted">
-                در صورت دعوت توسط کارشناس، از تب «کد دعوت» حساب خود را فعال کنید.
-              </p>
+              <p className="font-label text-label-sm text-ink-muted">{t.login.inviteHint}</p>
             </div>
           </section>
         </main>
@@ -440,15 +446,13 @@ export function LoginScreen() {
       <Modal
         open={showForgotModal}
         onClose={() => setShowForgotModal(false)}
-        title="بازیابی رمز عبور"
-        subtitle="ثبت درخواست در پشتیبانی"
+        title={t.login.forgotModalTitle}
+        subtitle={t.login.forgotModalSubtitle}
         icon="lock_reset"
         disableClose={sendingReset}
       >
         <form onSubmit={handleForgotSubmit} noValidate className="flex flex-col gap-gutter-md">
-          <p className="font-body text-body-md text-ink-muted">
-            نشانی ایمیل ثبت‌شده خود را وارد کنید تا درخواست بازیابی رمز برای پشتیبانی ارسال شود.
-          </p>
+          <p className="font-body text-body-md text-ink-muted">{t.login.forgotModalDesc}</p>
           {recoveryError && (
             <div
               role="alert"
@@ -458,7 +462,9 @@ export function LoginScreen() {
             </div>
           )}
           <label className="flex flex-col gap-gutter-xs">
-            <span className="font-label text-label-sm text-ink-muted">ایمیل حساب کاربری *</span>
+            <span className="font-label text-label-sm text-ink-muted">
+              {t.login.accountEmailLabel}
+            </span>
             <input
               type="email"
               dir="ltr"
@@ -476,7 +482,7 @@ export function LoginScreen() {
               disabled={sendingReset}
               className="flex-1 rounded-full bg-cta text-on-cta py-gutter-sm px-gutter-lg font-label text-label-sm hover:opacity-90 transition-opacity disabled:opacity-60 whitespace-nowrap"
             >
-              {sendingReset ? 'در حال ثبت...' : 'ثبت درخواست'}
+              {sendingReset ? t.common.submitting : t.login.submitRequest}
             </button>
             <button
               type="button"
@@ -484,7 +490,7 @@ export function LoginScreen() {
               onClick={() => setShowForgotModal(false)}
               className="rounded-full bg-surface-elevated border border-line text-ink py-gutter-sm px-gutter-lg font-label text-label-sm hover:border-accent transition-colors whitespace-nowrap"
             >
-              انصراف
+              {t.common.cancel}
             </button>
           </div>
         </form>
@@ -492,3 +498,4 @@ export function LoginScreen() {
     </div>
   );
 }
+
