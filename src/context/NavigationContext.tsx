@@ -15,10 +15,29 @@ export interface ConfirmDialogState {
   onConfirm: () => Promise<void> | void;
 }
 
+export function isAdminProtectedScreen(screen: ScreenId): boolean {
+  return screen.startsWith('admin-') && screen !== 'admin-login';
+}
+
+export function isCustomerProtectedScreen(screen: ScreenId): boolean {
+  return (
+    screen === 'dashboard' ||
+    screen === 'orders' ||
+    screen === 'order-tracking' ||
+    screen === 'notifications' ||
+    screen === 'support' ||
+    screen === 'profile'
+  );
+}
+
 export function screenToHash(screen: ScreenId, orderId?: string): string {
   switch (screen) {
+    case 'portal-select':
+      return '#/welcome';
     case 'login':
       return '#/login';
+    case 'admin-login':
+      return '#/admin/login';
     case 'dashboard':
       return '#/dashboard';
     case 'orders':
@@ -54,9 +73,10 @@ export function screenToHash(screen: ScreenId, orderId?: string): string {
 
 export function parseHash(hash: string): { screen: ScreenId; orderId?: string } {
   const clean = hash.replace(/^#\/?/, '').trim();
-  if (!clean) return { screen: 'dashboard' };
+  if (!clean) return { screen: 'portal-select' };
   const parts = clean.split('/').map(decodeURIComponent);
 
+  if (parts[0] === 'welcome' || parts[0] === 'portal') return { screen: 'portal-select' };
   if (parts[0] === 'login') return { screen: 'login' };
   if (parts[0] === 'dashboard') return { screen: 'dashboard' };
   if (parts[0] === 'orders' && parts.length === 1) return { screen: 'orders' };
@@ -68,6 +88,7 @@ export function parseHash(hash: string): { screen: ScreenId; orderId?: string } 
 
   if (parts[0] === 'admin') {
     if (parts.length === 1) return { screen: 'admin-dashboard' };
+    if (parts[1] === 'login') return { screen: 'admin-login' };
     if (parts[1] === 'orders' && parts.length === 2) return { screen: 'admin-orders' };
     if (parts[1] === 'orders' && parts[2] === 'new') return { screen: 'admin-order-new' };
     if (parts[1] === 'orders' && parts[2]) {

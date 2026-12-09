@@ -7,7 +7,6 @@ export function FloatingUtilityDock() {
   const {
     currentScreen,
     userRole,
-    switchPortalRole,
     navigate,
     notifications,
     theme,
@@ -19,7 +18,10 @@ export function FloatingUtilityDock() {
 
   const [collapsed, setCollapsed] = useState(false);
 
-  const isLoginScreen = currentScreen === 'login';
+  const isAuthScreen =
+    currentScreen === 'portal-select' ||
+    currentScreen === 'login' ||
+    currentScreen === 'admin-login';
   const isAdminMode = userRole === 'admin' || currentScreen.startsWith('admin-');
   const unreadCount = notifications.filter((n) => !n.read).length;
 
@@ -75,29 +77,10 @@ export function FloatingUtilityDock() {
         />
       </button>
 
-      {/* Portal & Quick Utility Shortcuts (when authenticated) */}
-      {!isLoginScreen && (
+      {/* Quick Utility Shortcuts (when authenticated) */}
+      {!isAuthScreen && (
         <>
           <span aria-hidden="true" className="w-6 h-px bg-line my-0.5" />
-
-          <button
-            type="button"
-            onClick={() => switchPortalRole(isAdminMode ? 'customer' : 'admin')}
-            aria-label={
-              isAdminMode ? t.adminDashboard.customerViewAria : t.nav.adminPanel
-            }
-            title={
-              isAdminMode
-                ? t.adminDashboard.customerViewTooltip
-                : t.dashboard.adminPanelTooltip
-            }
-            className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-surface-subtle border border-line text-brand hover:border-accent transition-colors cursor-pointer"
-          >
-            <MaterialIcon
-              name={isAdminMode ? 'person' : 'admin_panel_settings'}
-              className="text-title-md"
-            />
-          </button>
 
           {isAdminMode ? (
             <>

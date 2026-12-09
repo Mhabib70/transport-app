@@ -24,7 +24,6 @@ export function ProfileScreen() {
     logout,
     goBack,
     navigate,
-    switchPortalRole,
     theme,
     toggleTheme,
     t,
@@ -282,7 +281,7 @@ export function ProfileScreen() {
             <button
               type="button"
               onClick={toggleTheme}
-              className="w-full flex items-center justify-between py-gutter-xs border-b border-line text-start"
+              className="w-full flex items-center justify-between py-gutter-xs text-start"
             >
               <span className="font-body text-body-md text-ink">
                 {t.profile.themeQuickLink(theme === 'dark' ? t.common.darkMode : t.common.lightMode)}
@@ -291,16 +290,6 @@ export function ProfileScreen() {
                 name={theme === 'dark' ? 'light_mode' : 'dark_mode'}
                 className="text-title-md text-brand"
               />
-            </button>
-            <button
-              type="button"
-              onClick={() => switchPortalRole('admin')}
-              className="w-full flex items-center justify-between py-gutter-xs text-start"
-            >
-              <span className="font-body text-body-md text-brand">
-                {t.profile.adminQuickLink}
-              </span>
-              <MaterialIcon name="admin_panel_settings" className="text-title-md text-brand" />
             </button>
           </section>
         </div>

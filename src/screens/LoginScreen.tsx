@@ -65,13 +65,16 @@ export function LoginScreen() {
     setSubmitting(true);
     try {
       if (mode === 'login') {
-        await loginWithCredentials(email, password);
+        await loginWithCredentials(email, password, 'customer');
       } else if (mode === 'invite') {
-        await acceptInvite({
-          email: email.trim(),
-          inviteCode: inviteCode.trim(),
-          newPassword: password,
-        });
+        await acceptInvite(
+          {
+            email: email.trim(),
+            inviteCode: inviteCode.trim(),
+            newPassword: password,
+          },
+          'customer'
+        );
       } else {
         await registerCustomer({
           name: name.trim(),
@@ -109,13 +112,31 @@ export function LoginScreen() {
       <div className="relative z-10 w-full max-w-md lg:max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl lg:gap-12 items-center pt-2 lg:pt-0">
         {/* Desktop Brand Showcase Column / Mobile Compact Brand Header */}
         <header className="lg:col-span-6 flex flex-col items-center lg:items-start text-center lg:text-start gap-gutter-md lg:gap-gutter-lg">
-          <div className="flex items-center gap-gutter-md">
-            <span className="w-12 h-12 lg:w-14 lg:h-14 rounded-full bg-surface-card border border-accent card-elevated inline-flex items-center justify-center text-brand shrink-0">
-              <MaterialIcon name="directions_car" className="text-headline-md" />
-            </span>
-            <span className="font-headline text-title-lg lg:text-headline-md text-brand">
-              {t.appName}
-            </span>
+          <div className="w-full flex items-center justify-between gap-gutter-sm">
+            <div className="flex items-center gap-gutter-sm min-w-0">
+              <span className="w-11 h-11 lg:w-12 lg:h-12 rounded-full bg-surface-card border border-accent card-elevated inline-flex items-center justify-center text-brand shrink-0">
+                <MaterialIcon name="directions_car" className="text-title-lg" />
+              </span>
+              <div className="flex flex-col text-start min-w-0">
+                <span className="font-headline text-title-md lg:text-title-lg text-brand truncate">
+                  {t.appShortName}
+                </span>
+                <span className="font-label text-label-sm text-ink-muted truncate">
+                  {t.login.portalLabel}
+                </span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('portal-select')}
+              className="inline-flex items-center gap-1 rounded-full bg-surface-card border border-line px-gutter-md py-gutter-xs font-label text-label-sm text-ink-muted hover:text-brand hover:border-accent transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <MaterialIcon
+                name={isRtl ? 'arrow_forward' : 'arrow_back'}
+                className="text-body-md"
+              />
+              <span>{t.login.backToPortal}</span>
+            </button>
           </div>
 
           <h2 className="hidden lg:block font-headline text-display-lg text-ink leading-tight text-balance">
@@ -414,15 +435,6 @@ export function LoginScreen() {
                   <span>{t.login.demoCustomerFallback}</span>
                 </button>
               )}
-
-              <button
-                type="button"
-                onClick={() => navigate('admin-dashboard')}
-                className="w-full inline-flex items-center justify-center gap-gutter-xs rounded-full bg-surface-subtle border border-line text-brand py-gutter-sm px-gutter-md font-label text-label-sm transition-colors hover:border-accent whitespace-nowrap"
-              >
-                <MaterialIcon name="admin_panel_settings" className="text-title-md shrink-0" />
-                <span>{t.login.adminShortcut}</span>
-              </button>
             </div>
 
             <div className="flex flex-col items-center gap-gutter-xs text-center pt-gutter-xs">

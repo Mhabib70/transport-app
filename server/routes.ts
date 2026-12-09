@@ -45,6 +45,20 @@ import {
   safeEqualStrings,
   verifyPassword,
 } from './security.ts';
+import {
+  cleanCatalogParam,
+  cleanVinParam,
+  decodeVinOnline,
+  fetchVehicleMakes,
+  fetchVehicleModels,
+  fetchVehiclePhotos,
+  fetchVehicleSpecsById,
+  fetchVehicleTrims,
+  fetchVehicleYears,
+  isValidVehicleId,
+  isValidYear,
+  sanitizeVehicleSpecs,
+} from './vehicleCatalog.ts';
 
 interface AuthUserRow {
   id: string;
@@ -79,6 +93,19 @@ function isSafeImageRef(value: string): boolean {
   if (value.startsWith('/src/assets/images/') && !value.includes('..')) return true;
   if (/^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(value) && value.length <= 500_000) {
     return true;
+  }
+  if (value.startsWith('https://') && value.length <= 600) {
+    try {
+      const parsed = new URL(value);
+      if (
+        parsed.protocol === 'https:' &&
+        (parsed.hostname === 'thumb.wikimedia.org' || parsed.hostname === 'upload.wikimedia.org')
+      ) {
+        return true;
+      }
+    } catch {
+      return false;
+    }
   }
   return false;
 }
@@ -272,6 +299,10 @@ export function createApiRouter(): express.Router {
   router.post('/auth/login', authRateLimiter, (req, res) => {
     const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    const portal =
+      req.body?.portal === 'customer' || req.body?.portal === 'admin'
+        ? (req.body.portal as 'customer' | 'admin')
+        : null;
 
     if (!email || !password) {
       res.status(400).json({ error: 'ایمیل و رمز عبور الزامی است.' });
@@ -296,7 +327,7 @@ export function createApiRouter(): express.Router {
     } else if (!verifyPassword(password, user.password_hash)) {
       if (user.role === 'admin' && !user.password_hash) {
         res.status(403).json({
-          error: 'رمز مدیر هنوز تنظیم نشده است. لطفاً از بخش تنظیم اولیه رمز مدیر اقدام کنید.',
+          error: 'رمز مدیر هنوز تنظیم نشده است. لطفاً از بخش تنظیم اولیه رمز مدیر در ورودی مدیریت اقدام کنید.',
           needsAdminClaim: true,
         });
         return;
@@ -308,6 +339,20 @@ export function createApiRouter(): express.Router {
         return;
       }
       res.status(401).json({ error: 'ایمیل یا رمز عبور نادرست است.' });
+      return;
+    }
+
+    if (portal === 'customer' && isStaffUser(user)) {
+      res.status(403).json({
+        error: 'این حساب متعلق به تیم مدیریت و عملیات است. لطفاً از صفحه ورود پنل مدیریت وارد شوید.',
+      });
+      return;
+    }
+
+    if (portal === 'admin' && !isStaffUser(user)) {
+      res.status(403).json({
+        error: 'این حساب کاربری مشتری است و دسترسی مدیریتی ندارد. لطفاً از درگاه ورود مشتری وارد شوید.',
+      });
       return;
     }
 
@@ -371,6 +416,10 @@ export function createApiRouter(): express.Router {
     const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
     const inviteCode = typeof req.body?.inviteCode === 'string' ? req.body.inviteCode.trim() : '';
     const newPassword = typeof req.body?.newPassword === 'string' ? req.body.newPassword : '';
+    const portal =
+      req.body?.portal === 'customer' || req.body?.portal === 'admin'
+        ? (req.body.portal as 'customer' | 'admin')
+        : null;
 
     if (!email || !inviteCode || newPassword.length < 6) {
       res.status(400).json({ error: 'ایمیل، کد دعوت و رمز عبور حداقل ۶ کاراکتری الزامی است.' });
@@ -388,6 +437,20 @@ export function createApiRouter(): express.Router {
 
     if (!safeEqualStrings(hashInviteCode(inviteCode), user.invite_token_hash)) {
       res.status(401).json({ error: 'کد دعوت واردشده نادرست است.' });
+      return;
+    }
+
+    if (portal === 'customer' && isStaffUser(user)) {
+      res.status(403).json({
+        error: 'این کد دعوت ویژه تیم مدیریت است. لطفاً از بخش ورود مدیریت حساب خود را فعال کنید.',
+      });
+      return;
+    }
+
+    if (portal === 'admin' && !isStaffUser(user)) {
+      res.status(403).json({
+        error: 'این کد دعوت ویژه مشتریان است. لطفاً از صفحه ورود مشتری اقدام کنید.',
+      });
       return;
     }
 
@@ -749,6 +812,115 @@ export function createApiRouter(): express.Router {
   });
 
   // ============================================================================
+  // Live Online Automotive Catalog & VIN Decoder Proxy Endpoints
+  // ============================================================================
+
+  router.get('/vehicles/years', requireAuth, async (_req, res) => {
+    try {
+      const years = await fetchVehicleYears();
+      res.json({ years });
+    } catch {
+      res.status(502).json({ error: 'خطا در دریافت لیست سال‌های ساخت از سرویس خودرو.' });
+    }
+  });
+
+  router.get('/vehicles/makes', requireAuth, async (req, res) => {
+    const year = typeof req.query.year === 'string' ? req.query.year.trim() : '';
+    if (!isValidYear(year)) {
+      res.status(400).json({ error: 'سال ساخت خودرو نامعتبر است.' });
+      return;
+    }
+    try {
+      const makes = await fetchVehicleMakes(year);
+      res.json({ makes });
+    } catch {
+      res.status(502).json({ error: 'خطا در دریافت فهرست برندهای خودرو.' });
+    }
+  });
+
+  router.get('/vehicles/models', requireAuth, async (req, res) => {
+    const year = typeof req.query.year === 'string' ? req.query.year.trim() : '';
+    const make = cleanCatalogParam(req.query.make);
+    if (!isValidYear(year) || !make) {
+      res.status(400).json({ error: 'سال ساخت و نام برند خودرو الزامی و معتبر است.' });
+      return;
+    }
+    try {
+      const models = await fetchVehicleModels(year, make);
+      res.json({ models });
+    } catch {
+      res.status(502).json({ error: 'خطا در دریافت مدل‌های خودرو از سرویس آنلاین.' });
+    }
+  });
+
+  router.get('/vehicles/trims', requireAuth, async (req, res) => {
+    const year = typeof req.query.year === 'string' ? req.query.year.trim() : '';
+    const make = cleanCatalogParam(req.query.make);
+    const model = cleanCatalogParam(req.query.model);
+    if (!isValidYear(year) || !make || !model) {
+      res.status(400).json({ error: 'سال ساخت، برند و مدل خودرو برای دریافت تیپ‌ها الزامی است.' });
+      return;
+    }
+    try {
+      const trims = await fetchVehicleTrims(year, make, model);
+      res.json({ trims });
+    } catch {
+      res.status(502).json({ error: 'خطا در دریافت تیپ‌ها و نسخه‌های پیشرانه.' });
+    }
+  });
+
+  router.get('/vehicles/specs/:id', requireAuth, async (req, res) => {
+    const id = typeof req.params.id === 'string' ? req.params.id.trim() : '';
+    if (!isValidVehicleId(id)) {
+      res.status(400).json({ error: 'شناسه فنی خودرو نامعتبر است.' });
+      return;
+    }
+    try {
+      const specs = await fetchVehicleSpecsById(id);
+      res.json({ specs });
+    } catch {
+      res.status(502).json({ error: 'خطا در دریافت مشخصات فنی کامل خودرو.' });
+    }
+  });
+
+  router.get('/vehicles/decode-vin/:vin', requireAuth, async (req, res) => {
+    const vin = cleanVinParam(req.params.vin);
+    if (!vin) {
+      res.status(400).json({ error: 'شماره شاسی (VIN) باید بین ۱۱ تا ۱۷ کاراکتر معتبر باشد.' });
+      return;
+    }
+    try {
+      const result = await decodeVinOnline(vin);
+      res.json(result);
+    } catch (err) {
+      res.status(404).json({
+        error:
+          err instanceof Error
+            ? err.message
+            : 'امکان استعلام آنلاین این شماره شاسی (VIN) وجود ندارد.',
+      });
+    }
+  });
+
+  router.get('/vehicles/photos', requireAuth, async (req, res) => {
+    const make = typeof req.query.make === 'string' ? req.query.make.trim() : undefined;
+    const model = typeof req.query.model === 'string' ? req.query.model.trim() : undefined;
+    const year = typeof req.query.year === 'string' ? req.query.year.trim() : undefined;
+    const query = typeof req.query.q === 'string' ? req.query.q.trim() : undefined;
+
+    if (!query && !make) {
+      res.status(400).json({ error: 'نام برند یا عبارت جستجوی خودرو الزامی است.' });
+      return;
+    }
+    try {
+      const photos = await fetchVehiclePhotos({ make, model, year, query });
+      res.json({ photos });
+    } catch {
+      res.status(502).json({ error: 'خطا در دریافت تصاویر آنلاین خودرو.' });
+    }
+  });
+
+  // ============================================================================
   // Admin Operations Endpoints (Granular RBAC Enforced)
   // ============================================================================
 
@@ -777,6 +949,8 @@ export function createApiRouter(): express.Router {
       requestedImage && isSafeImageRef(requestedImage)
         ? requestedImage
         : SEED_IMAGE_PATHS.LAND_CRUISER;
+    const sanitizedSpecs = sanitizeVehicleSpecs(req.body?.vehicleSpecs);
+    const vehicleSpecsJson = sanitizedSpecs ? JSON.stringify(sanitizedSpecs) : null;
 
     if (!customerName || !customerEmail || !vehicleModelRaw || !vin) {
       res.status(400).json({ error: 'اطلاعات مشتری، مدل خودرو و شماره شاسی الزامی است.' });
@@ -803,8 +977,8 @@ export function createApiRouter(): express.Router {
 
     withTransaction(() => {
       db.prepare(
-        `INSERT INTO orders (id, vehicle_model, vehicle_color, vin, customer_name, customer_email, origin, destination, current_stage, customs_status, customs_code, bill_of_lading, invoice_amount, created_at, updated_at, day_of_azar, image_url)
-         VALUES (?, ?, ?, ?, ?, ?, 'دبی', 'ثبت سفارش', 1, 'yellow', ?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO orders (id, vehicle_model, vehicle_color, vin, customer_name, customer_email, origin, destination, current_stage, customs_status, customs_code, bill_of_lading, invoice_amount, created_at, updated_at, day_of_azar, image_url, vehicle_specs_json)
+         VALUES (?, ?, ?, ?, ?, ?, 'دبی', 'ثبت سفارش', 1, 'yellow', ?, ?, ?, ?, ?, ?, ?, ?)`
       ).run(
         orderId,
         vehicleModel,
@@ -818,7 +992,8 @@ export function createApiRouter(): express.Router {
         today,
         today,
         dayLabel,
-        imageUrl
+        imageUrl,
+        vehicleSpecsJson
       );
 
       db.prepare(
@@ -877,6 +1052,9 @@ export function createApiRouter(): express.Router {
       requestedImage !== undefined && isSafeImageRef(requestedImage)
         ? requestedImage || null
         : existing.imageUrl ?? null;
+    const hasSpecsField = Object.prototype.hasOwnProperty.call(req.body ?? {}, 'vehicleSpecs');
+    const sanitizedSpecs = hasSpecsField ? sanitizeVehicleSpecs(req.body?.vehicleSpecs) : existing.vehicleSpecs ?? null;
+    const vehicleSpecsJson = sanitizedSpecs ? JSON.stringify(sanitizedSpecs) : null;
 
     const [modelPart, colorPart] = String(vehicleModelRaw).split('—').map((s: string) => s.trim());
     const vehicleModel = modelPart || existing.vehicleModel;
@@ -886,9 +1064,20 @@ export function createApiRouter(): express.Router {
     withTransaction(() => {
       db.prepare(
         `UPDATE orders
-         SET customer_name = ?, customer_email = ?, vehicle_model = ?, vehicle_color = ?, vin = ?, invoice_amount = ?, image_url = ?, updated_at = ?
+         SET customer_name = ?, customer_email = ?, vehicle_model = ?, vehicle_color = ?, vin = ?, invoice_amount = ?, image_url = ?, vehicle_specs_json = ?, updated_at = ?
          WHERE id = ?`
-      ).run(customerName, customerEmail, vehicleModel, vehicleColor, vin, invoiceAmount, nextImageUrl, today, orderId);
+      ).run(
+        customerName,
+        customerEmail,
+        vehicleModel,
+        vehicleColor,
+        vin,
+        invoiceAmount,
+        nextImageUrl,
+        vehicleSpecsJson,
+        today,
+        orderId
+      );
 
       syncUserOrderCount(existing.customerEmail);
       if (customerEmail !== existing.customerEmail) {

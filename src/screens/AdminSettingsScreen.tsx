@@ -212,37 +212,68 @@ export function AdminSettingsScreen() {
             </button>
           </section>
 
-          {/* Integration Status Card */}
-          <section className="lg:col-span-5 rounded-lg bg-surface-card border border-line card-elevated p-gutter-lg flex flex-col gap-gutter-sm">
-            <h2 className="font-title text-title-md text-ink">
-              {t.adminSettings.connectedServicesTitle}
-            </h2>
-            <div className="flex items-center justify-between py-gutter-sm border-b border-line">
-              <span className="font-body text-body-md text-ink">
-                {t.adminSettings.baleBotService}
-              </span>
-              <span className="inline-flex items-center gap-gutter-xs font-label text-label-sm text-success">
-                <MaterialIcon name="check_circle" className="text-body-md" />
-                {t.common.connected}
-              </span>
-            </div>
-            <div className="flex items-center justify-between py-gutter-sm border-b border-line">
-              <span className="font-body text-body-md text-ink">
-                {t.adminSettings.smsService}
-              </span>
-              <span className="font-label text-label-sm text-brand tabular-nums">
-                {t.adminSettings.smsSentCount(formatNumber(settings.smsCountSent.toLocaleString()))}
-              </span>
-            </div>
-            <div className="flex items-center justify-between py-gutter-sm">
-              <span className="font-body text-body-md text-ink">
-                {t.adminSettings.eplPortal} <span className="bidi-ltr">EPL</span>
-              </span>
-              <span className="font-label text-label-sm text-ink-muted">
-                {eplAutoSync ? t.adminSettings.autoSyncLabel : t.adminSettings.manualSyncLabel}
-              </span>
-            </div>
-          </section>
+          {/* Integration Status & Live Template Preview Column */}
+          <div className="lg:col-span-5 flex flex-col gap-gutter-lg">
+            {activeTab !== 'epl' && (
+              <section className="rounded-lg bg-surface-card border border-line card-elevated p-gutter-lg flex flex-col gap-gutter-sm">
+                <div className="flex items-center justify-between gap-gutter-sm pb-gutter-xs border-b border-line">
+                  <div className="flex items-center gap-gutter-xs">
+                    <MaterialIcon name="visibility" className="text-title-md text-brand shrink-0" />
+                    <h2 className="font-title text-title-md text-ink">
+                      {t.adminSettings.livePreviewTitle}
+                    </h2>
+                  </div>
+                  <span className="bidi-ltr font-label text-label-sm text-ink-muted tabular-nums">
+                    ORD-1403-0042
+                  </span>
+                </div>
+                <p className="font-label text-label-sm text-ink-muted">
+                  {t.adminSettings.livePreviewDesc}
+                </p>
+                <div className="rounded-md bg-surface-subtle border border-line p-gutter-md font-body text-body-md text-ink leading-relaxed">
+                  {(activeTab === 'notifications'
+                    ? customsTemplate
+                    : activeTab === 'bale'
+                      ? baleTemplate
+                      : smsTemplate
+                  )
+                    .replace(/\{order_code\}/g, 'ORD-1403-0042')
+                    .replace(/\{stage_name\}/g, t.adminSettings.livePreviewStageSample)}
+                </div>
+              </section>
+            )}
+
+            <section className="rounded-lg bg-surface-card border border-line card-elevated p-gutter-lg flex flex-col gap-gutter-sm">
+              <h2 className="font-title text-title-md text-ink">
+                {t.adminSettings.connectedServicesTitle}
+              </h2>
+              <div className="flex items-center justify-between py-gutter-sm border-b border-line">
+                <span className="font-body text-body-md text-ink">
+                  {t.adminSettings.baleBotService}
+                </span>
+                <span className="inline-flex items-center gap-gutter-xs font-label text-label-sm text-success">
+                  <MaterialIcon name="check_circle" className="text-body-md" />
+                  {t.common.connected}
+                </span>
+              </div>
+              <div className="flex items-center justify-between py-gutter-sm border-b border-line">
+                <span className="font-body text-body-md text-ink">
+                  {t.adminSettings.smsService}
+                </span>
+                <span className="font-label text-label-sm text-brand tabular-nums">
+                  {t.adminSettings.smsSentCount(formatNumber(settings.smsCountSent.toLocaleString()))}
+                </span>
+              </div>
+              <div className="flex items-center justify-between py-gutter-sm">
+                <span className="font-body text-body-md text-ink">
+                  {t.adminSettings.eplPortal} <span className="bidi-ltr">EPL</span>
+                </span>
+                <span className="font-label text-label-sm text-ink-muted">
+                  {eplAutoSync ? t.adminSettings.autoSyncLabel : t.adminSettings.manualSyncLabel}
+                </span>
+              </div>
+            </section>
+          </div>
         </div>
       </main>
     </div>

@@ -3,7 +3,14 @@ import { MaterialIcon } from '../components/MaterialIcon';
 import { useApp } from '../context/AppContext';
 
 export function NotFoundScreen() {
-  const { orders, navigate, t, formatNumber, localizeText } = useApp();
+  const { authUser, userRole, orders, navigate, t, formatNumber, localizeText } = useApp();
+
+  const homeTarget = !authUser
+    ? 'portal-select'
+    : userRole === 'admin'
+      ? 'admin-dashboard'
+      : 'dashboard';
+  const homeLabel = !authUser ? t.login.backToPortal : t.common.backToDashboard;
 
   return (
     <div className="min-h-screen w-full max-w-2xl mx-auto bg-canvas flex flex-col justify-between px-page-margin py-gutter-xl">
@@ -26,20 +33,24 @@ export function NotFoundScreen() {
         </div>
         <button
           type="button"
-          onClick={() => navigate('dashboard')}
+          onClick={() => navigate(homeTarget)}
           className="inline-flex items-center justify-center rounded-full bg-cta text-on-cta py-gutter-md px-gutter-xl font-label text-label-lg transition-opacity duration-state-change hover:opacity-90"
         >
-          <span>{t.common.backToDashboard}</span>
+          <span>{homeLabel}</span>
         </button>
 
-        {orders.length > 0 && (
+        {authUser && orders.length > 0 && (
           <section className="w-full rounded-lg bg-surface-card border border-line card-elevated p-gutter-lg flex flex-col gap-gutter-sm text-start mt-gutter-md">
             <span className="font-title text-title-md text-ink">{t.notFound.quickAccess}</span>
             {orders.slice(0, 2).map((order, idx) => (
               <button
                 key={order.id}
                 type="button"
-                onClick={() => navigate('order-tracking', { orderId: order.id })}
+                onClick={() =>
+                  navigate(userRole === 'admin' ? 'admin-order-detail' : 'order-tracking', {
+                    orderId: order.id,
+                  })
+                }
                 className={`flex items-center justify-between py-gutter-xs text-start ${
                   idx === 0 ? 'border-b border-line' : ''
                 }`}

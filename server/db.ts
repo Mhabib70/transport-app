@@ -20,6 +20,7 @@ import type {
   SystemSettings,
   SystemUser,
   VehicleOrder,
+  VehicleTechnicalSpecs,
 } from '../src/types.ts';
 
 const DATA_DIR = path.resolve(process.cwd(), 'data');
@@ -91,7 +92,8 @@ db.exec(`
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
     day_of_azar TEXT NOT NULL,
-    image_url TEXT
+    image_url TEXT,
+    vehicle_specs_json TEXT
   );
 
   CREATE TABLE IF NOT EXISTS stage_logs (
@@ -203,6 +205,12 @@ function migrateSchemaColumns(): void {
   }
   if (!docColNames.has('mime_type')) {
     db.exec(`ALTER TABLE order_documents ADD COLUMN mime_type TEXT;`);
+  }
+
+  const orderCols = db.prepare(`PRAGMA table_info(orders)`).all() as unknown as { name: string }[];
+  const orderColNames = new Set(orderCols.map((c) => c.name));
+  if (!orderColNames.has('vehicle_specs_json')) {
+    db.exec(`ALTER TABLE orders ADD COLUMN vehicle_specs_json TEXT;`);
   }
 }
 
@@ -563,6 +571,128 @@ export function seedInitialData(forceReset = false): void {
         db.exec('PRAGMA user_version = 2;');
       }
     }
+
+    // Backfill showcase orders' technical specifications once if missing (user_version < 3)
+    const afterV2 = (db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version;
+    if (forceReset || afterV2 < 3) {
+      const seedSpecs: Record<string, VehicleTechnicalSpecs> = {
+        'ORD-1403-0042': {
+          source: 'fueleconomy',
+          vehicleId: '47762',
+          make: 'Toyota',
+          model: 'Land Cruiser',
+          year: '2024',
+          trim: 'i-FORCE MAX Hybrid 4WD',
+          bodyClass: 'Standard Sport Utility Vehicle 4WD',
+          engine: '2.4L 4-Cyl Turbo Hybrid (SIDI & PFI)',
+          cylinders: '4',
+          displacementL: '2.4',
+          horsepower: '326',
+          transmission: 'Automatic (S8)',
+          driveType: '4-Wheel Drive',
+          fuelType: 'Premium Gasoline / Hybrid',
+          cityMpg: '22',
+          highwayMpg: '25',
+          combinedMpg: '23',
+          co2Gpm: '380',
+          forcedInduction: 'Turbocharged',
+          plantCountry: 'JAPAN',
+        },
+        'ORD-1403-0038': {
+          source: 'fueleconomy',
+          make: 'Lexus',
+          model: 'LX 600',
+          year: '2024',
+          trim: 'VIP / Ultra Luxury AWD',
+          bodyClass: 'Standard Sport Utility Vehicle 4WD',
+          engine: '3.4L V6 Twin-Turbo DOHC',
+          cylinders: '6',
+          displacementL: '3.4',
+          horsepower: '409',
+          transmission: 'Automatic (S10)',
+          driveType: '4-Wheel Drive',
+          fuelType: 'Premium Gasoline',
+          cityMpg: '17',
+          highwayMpg: '22',
+          combinedMpg: '19',
+          co2Gpm: '468',
+          forcedInduction: 'Twin-Turbocharged',
+          plantCountry: 'JAPAN',
+        },
+        'ORD-1403-0035': {
+          source: 'fueleconomy',
+          make: 'Mercedes-Benz',
+          model: 'AMG GLE 53 4MATIC+',
+          year: '2024',
+          trim: '4MATIC+ Coupe / SUV',
+          bodyClass: 'Standard Sport Utility Vehicle 4WD',
+          engine: '3.0L Inline-6 Turbo Mild-Hybrid',
+          cylinders: '6',
+          displacementL: '3.0',
+          horsepower: '429',
+          transmission: 'AMG SPEEDSHIFT TCT 9G',
+          driveType: 'All-Wheel Drive',
+          fuelType: 'Premium Gasoline / MHEV',
+          cityMpg: '18',
+          highwayMpg: '23',
+          combinedMpg: '20',
+          co2Gpm: '445',
+          forcedInduction: 'Turbocharged',
+          plantCountry: 'UNITED STATES (USA)',
+        },
+        'ORD-1403-0045': {
+          source: 'fueleconomy',
+          make: 'Porsche',
+          model: 'Cayenne Turbo GT',
+          year: '2024',
+          trim: 'Turbo GT AWD',
+          bodyClass: 'Standard Sport Utility Vehicle 4WD',
+          engine: '4.0L V8 Twin-Turbo',
+          cylinders: '8',
+          displacementL: '4.0',
+          horsepower: '650',
+          transmission: '8-Speed Tiptronic S',
+          driveType: 'All-Wheel Drive',
+          fuelType: 'Premium Gasoline',
+          cityMpg: '15',
+          highwayMpg: '20',
+          combinedMpg: '17',
+          co2Gpm: '520',
+          forcedInduction: 'Twin-Turbocharged',
+          plantCountry: 'SLOVAKIA',
+        },
+        'ORD-1403-0047': {
+          source: 'fueleconomy',
+          make: 'Land Rover',
+          model: 'Range Rover',
+          year: '2024',
+          trim: 'Autobiography LWB P530',
+          bodyClass: 'Standard Sport Utility Vehicle 4WD',
+          engine: '4.4L V8 Twin-Turbo MHEV',
+          cylinders: '8',
+          displacementL: '4.4',
+          horsepower: '523',
+          transmission: '8-Speed Automatic',
+          driveType: '4-Wheel Drive',
+          fuelType: 'Premium Gasoline / MHEV',
+          cityMpg: '16',
+          highwayMpg: '22',
+          combinedMpg: '18',
+          co2Gpm: '489',
+          forcedInduction: 'Twin-Turbocharged',
+          plantCountry: 'UNITED KINGDOM',
+        },
+      };
+      const updateSpecsStmt = db.prepare(
+        'UPDATE orders SET vehicle_specs_json = ? WHERE id = ? AND vehicle_specs_json IS NULL'
+      );
+      for (const [oid, specs] of Object.entries(seedSpecs)) {
+        updateSpecsStmt.run(JSON.stringify(specs), oid);
+      }
+      if (afterV2 < 3) {
+        db.exec('PRAGMA user_version = 3;');
+      }
+    }
   });
 }
 
@@ -586,6 +716,22 @@ interface OrderRow {
   updated_at: string;
   day_of_azar: string;
   image_url: string | null;
+  vehicle_specs_json: string | null;
+}
+
+function parseVehicleSpecs(raw: string | null): VehicleTechnicalSpecs | undefined {
+  if (!raw) return undefined;
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== 'object') return undefined;
+    const obj = parsed as Record<string, unknown>;
+    if (typeof obj.make !== 'string' || typeof obj.model !== 'string' || typeof obj.year !== 'string') {
+      return undefined;
+    }
+    return parsed as VehicleTechnicalSpecs;
+  } catch {
+    return undefined;
+  }
 }
 
 function hydrateOrder(row: OrderRow): VehicleOrder {
@@ -623,6 +769,7 @@ function hydrateOrder(row: OrderRow): VehicleOrder {
     updatedAt: row.updated_at,
     dayOfAzar: row.day_of_azar,
     imageUrl: row.image_url ?? undefined,
+    vehicleSpecs: parseVehicleSpecs(row.vehicle_specs_json),
     stageLogs: logs.map((l) => ({
       stage: l.stage,
       title: l.title,

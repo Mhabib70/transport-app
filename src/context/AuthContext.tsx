@@ -2,7 +2,12 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import { ApiError, apiFetch, getMemoryAuthToken, setMemoryAuthToken } from '../api/client';
 import type { AuthUser, ScreenId, UserRole } from '../types';
 import { useLanguage } from './LanguageContext';
-import { screenToHash, useNavigationState } from './NavigationContext';
+import {
+  isAdminProtectedScreen,
+  isCustomerProtectedScreen,
+  screenToHash,
+  useNavigationState,
+} from './NavigationContext';
 
 export interface AuthStatus {
   adminClaimed: boolean;
@@ -31,14 +36,16 @@ interface AuthContextValue {
   isInitializing: boolean;
   authStatus: AuthStatus;
   demoAccounts: DemoCustomerAccount[];
-  showAdminAuthModal: boolean;
-  setShowAdminAuthModal: React.Dispatch<React.SetStateAction<boolean>>;
   pendingAdminScreen: ScreenId | null;
   setPendingAdminScreen: React.Dispatch<React.SetStateAction<ScreenId | null>>;
   theme: 'light' | 'dark';
   toggleTheme: () => void;
   refreshAuthStatus: () => Promise<void>;
-  loginWithCredentials: (email: string, password: string) => Promise<void>;
+  loginWithCredentials: (
+    email: string,
+    password: string,
+    portal?: 'customer' | 'admin'
+  ) => Promise<void>;
   loginDemoCustomer: (email?: string) => Promise<void>;
   registerCustomer: (payload: {
     name: string;
@@ -46,11 +53,14 @@ interface AuthContextValue {
     phone: string;
     password: string;
   }) => Promise<void>;
-  acceptInvite: (payload: {
-    email: string;
-    inviteCode: string;
-    newPassword: string;
-  }) => Promise<boolean>;
+  acceptInvite: (
+    payload: {
+      email: string;
+      inviteCode: string;
+      newPassword: string;
+    },
+    portal?: 'customer' | 'admin'
+  ) => Promise<boolean>;
   requestPasswordReset: (email: string) => Promise<boolean>;
   claimOrLoginAdmin: (password: string) => Promise<void>;
   changePassword: (newPassword: string) => Promise<boolean>;
@@ -77,7 +87,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     hasEnvAdminCode: false,
   });
   const [demoAccounts, setDemoAccounts] = useState<DemoCustomerAccount[]>([]);
-  const [showAdminAuthModal, setShowAdminAuthModal] = useState<boolean>(false);
   const [pendingAdminScreen, setPendingAdminScreen] = useState<ScreenId | null>(null);
   const [baleConnected, setBaleConnected] = useState<boolean>(true);
   const onWorkspaceHydrateRef = React.useRef<((isAdmin: boolean) => Promise<void>) | null>(null);
@@ -134,7 +143,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
-  // Bootstrap session: prefer real HttpOnly session cookie via /api/auth/me before falling back to demo customer
+  // Bootstrap session: respect separated entry paths (portal-select, login, admin-login) without auto-login
   useEffect(() => {
     let active = true;
     (async () => {
@@ -142,41 +151,55 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         await refreshAuthStatus();
         if (!active) return;
 
-        // 1) Try existing HttpOnly session cookie first
+        // 1) Try existing HttpOnly session cookie
         try {
           const me = await apiFetch<{ user: AuthUser }>('/api/auth/me');
           if (!active) return;
           await applyAuthenticatedUser(null, me.user);
-          if (initialRoute.screen.startsWith('admin-') && me.user.role === 'customer') {
-            setPendingAdminScreen(initialRoute.screen);
-            setShowAdminAuthModal(true);
+          const isAdmin = me.user.role !== 'customer';
+
+          if (isAdmin) {
+            if (
+              initialRoute.screen === 'portal-select' ||
+              initialRoute.screen === 'login' ||
+              initialRoute.screen === 'admin-login' ||
+              isCustomerProtectedScreen(initialRoute.screen)
+            ) {
+              setCurrentScreen('admin-dashboard');
+              window.location.hash = '#/admin';
+            }
+          } else {
+            if (isAdminProtectedScreen(initialRoute.screen)) {
+              setPendingAdminScreen(initialRoute.screen);
+              setCurrentScreen('admin-login');
+              window.location.hash = '#/admin/login';
+            } else if (
+              initialRoute.screen === 'portal-select' ||
+              initialRoute.screen === 'login'
+            ) {
+              setCurrentScreen('dashboard');
+              window.location.hash = '#/dashboard';
+            }
           }
           return;
         } catch {
-          // No active session cookie yet
+          // No active session cookie
         }
 
         if (!active) return;
-        if (initialRoute.screen === 'login') {
-          return;
-        }
 
-        if (initialRoute.screen.startsWith('admin-')) {
+        // 2) Unauthenticated routing strictly respects separated portal entry screens
+        if (isAdminProtectedScreen(initialRoute.screen)) {
           setPendingAdminScreen(initialRoute.screen);
-          setShowAdminAuthModal(true);
+          setCurrentScreen('admin-login');
+          window.location.hash = '#/admin/login';
           return;
         }
 
-        // 2) Preview convenience: sign into demo customer once so initial load isn't blocked
-        try {
-          const res = await apiFetch<{ token: string; user: AuthUser }>(
-            '/api/auth/demo-customer',
-            { method: 'POST' }
-          );
-          if (!active) return;
-          await applyAuthenticatedUser(res.token, res.user);
-        } catch {
-          if (active) setCurrentScreen('login');
+        if (isCustomerProtectedScreen(initialRoute.screen)) {
+          setCurrentScreen('login');
+          window.location.hash = '#/login';
+          return;
         }
       } finally {
         if (active) setIsInitializing(false);
@@ -195,6 +218,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         body: JSON.stringify(email ? { email } : {}),
       });
       await applyAuthenticatedUser(res.token, res.user);
+      setPendingAdminScreen(null);
       setCurrentScreen('dashboard');
       window.location.hash = '#/dashboard';
       showToast(t.toasts.welcome(res.user.name));
@@ -203,21 +227,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const loginWithCredentials = async (email: string, password: string) => {
+  const loginWithCredentials = async (
+    email: string,
+    password: string,
+    portal?: 'customer' | 'admin'
+  ) => {
     try {
       const res = await apiFetch<{ token: string; user: AuthUser }>('/api/auth/login', {
         method: 'POST',
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, portal }),
       });
       await applyAuthenticatedUser(res.token, res.user);
       const isAdmin = res.user.role !== 'customer';
-      setCurrentScreen(isAdmin ? 'admin-dashboard' : 'dashboard');
-      window.location.hash = screenToHash(isAdmin ? 'admin-dashboard' : 'dashboard');
+      const target: ScreenId = isAdmin ? (pendingAdminScreen ?? 'admin-dashboard') : 'dashboard';
+      if (isAdmin) {
+        setPendingAdminScreen(null);
+      }
+      setCurrentScreen(target);
+      window.location.hash = screenToHash(target, selectedOrderId);
       showToast(isAdmin ? t.toasts.adminLoginSuccess : t.toasts.welcome(res.user.name));
     } catch (err) {
       if (err instanceof ApiError && err.needsAdminClaim) {
         setPendingAdminScreen('admin-dashboard');
-        setShowAdminAuthModal(true);
+        setCurrentScreen('admin-login');
+        window.location.hash = '#/admin/login';
       }
       showToast(err instanceof Error ? err.message : t.toasts.loginError, 'danger');
     }
@@ -243,20 +276,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const acceptInvite = async (payload: {
-    email: string;
-    inviteCode: string;
-    newPassword: string;
-  }): Promise<boolean> => {
+  const acceptInvite = async (
+    payload: {
+      email: string;
+      inviteCode: string;
+      newPassword: string;
+    },
+    portal?: 'customer' | 'admin'
+  ): Promise<boolean> => {
     try {
       const res = await apiFetch<{ token: string; user: AuthUser }>('/api/auth/accept-invite', {
         method: 'POST',
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ ...payload, portal }),
       });
       await applyAuthenticatedUser(res.token, res.user);
       const isAdmin = res.user.role !== 'customer';
-      setCurrentScreen(isAdmin ? 'admin-dashboard' : 'dashboard');
-      window.location.hash = screenToHash(isAdmin ? 'admin-dashboard' : 'dashboard');
+      const target: ScreenId = isAdmin ? (pendingAdminScreen ?? 'admin-dashboard') : 'dashboard';
+      if (isAdmin) {
+        setPendingAdminScreen(null);
+      }
+      setCurrentScreen(target);
+      window.location.hash = screenToHash(target, selectedOrderId);
       showToast(t.toasts.inviteActivated(res.user.name));
       return true;
     } catch (err) {
@@ -288,7 +328,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await refreshAuthStatus();
       await applyAuthenticatedUser(res.token, res.user);
       const target = pendingAdminScreen ?? 'admin-dashboard';
-      setShowAdminAuthModal(false);
       setPendingAdminScreen(null);
       setCurrentScreen(target);
       window.location.hash = screenToHash(target, selectedOrderId);
@@ -314,6 +353,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logout = async () => {
+    const wasAdmin = Boolean(authUser && authUser.role !== 'customer');
     try {
       await apiFetch('/api/auth/logout', { method: 'POST' });
     } catch {
@@ -324,8 +364,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     setAuthUser(null);
     setIsAuthenticated(false);
-    setCurrentScreen('login');
-    window.location.hash = '#/login';
+    setPendingAdminScreen(null);
+    const target: ScreenId = wasAdmin ? 'admin-login' : 'login';
+    setCurrentScreen(target);
+    window.location.hash = screenToHash(target);
   };
 
   const userRole: 'customer' | 'admin' =
@@ -347,8 +389,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isInitializing,
         authStatus,
         demoAccounts,
-        showAdminAuthModal,
-        setShowAdminAuthModal,
         pendingAdminScreen,
         setPendingAdminScreen,
         theme,

@@ -12,10 +12,17 @@ import type {
   SystemUser,
   UserRole,
   VehicleOrder,
+  VehicleTechnicalSpecs,
 } from '../types';
 import { useAuthState } from './AuthContext';
 import { useLanguage } from './LanguageContext';
-import { parseHash, screenToHash, useNavigationState } from './NavigationContext';
+import {
+  isAdminProtectedScreen,
+  isCustomerProtectedScreen,
+  parseHash,
+  screenToHash,
+  useNavigationState,
+} from './NavigationContext';
 
 const DEFAULT_SETTINGS: SystemSettings = {
   customsTemplate: 'سفارش {order_code} وارد مرحله ترخیص گمرکی شد.',
@@ -62,9 +69,7 @@ interface WorkspaceContextValue {
       stageFilter?: number | 'all';
     }
   ) => void;
-  closeAdminAuthModal: () => void;
   goBack: () => void;
-  switchPortalRole: (role: 'customer' | 'admin') => void;
   trackOrderByQuery: (query: string) => Promise<void>;
   updateOrderStage: (orderId: string, newStage: number, note: string) => Promise<void>;
   revertOrderStage: (orderId: string) => Promise<void>;
@@ -78,6 +83,7 @@ interface WorkspaceContextValue {
       vin: string;
       invoiceAmount: string;
       imageUrl?: string;
+      vehicleSpecs?: VehicleTechnicalSpecs;
     }
   ) => Promise<void>;
   deleteOrder: (orderId: string) => Promise<void>;
@@ -96,6 +102,7 @@ interface WorkspaceContextValue {
     invoiceAmount: string;
     orderCode: string;
     imageUrl?: string;
+    vehicleSpecs?: VehicleTechnicalSpecs;
   }) => Promise<void>;
   markNotificationRead: (id: string) => Promise<void>;
   markAllNotificationsRead: () => Promise<void>;
@@ -154,9 +161,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     isAuthenticated,
     setAuthUser,
     setBaleConnected,
-    setShowAdminAuthModal,
     setPendingAdminScreen,
-    loginDemoCustomer,
     refreshAuthStatus,
     onWorkspaceHydrateRef,
   } = useAuthState();
@@ -239,17 +244,30 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const onHashChange = () => {
       const parsed = parseHash(window.location.hash);
-      if (parsed.screen.startsWith('admin-') && userRole !== 'admin') {
+      if (isAdminProtectedScreen(parsed.screen) && (!isAuthenticated || userRole !== 'admin')) {
         setPendingAdminScreen(parsed.screen);
-        setShowAdminAuthModal(true);
+        setCurrentScreen('admin-login');
+        window.location.hash = '#/admin/login';
         return;
+      }
+      if (isCustomerProtectedScreen(parsed.screen)) {
+        if (!isAuthenticated) {
+          setCurrentScreen('login');
+          window.location.hash = '#/login';
+          return;
+        }
+        if (userRole === 'admin') {
+          setCurrentScreen('admin-dashboard');
+          window.location.hash = '#/admin';
+          return;
+        }
       }
       setCurrentScreen(parsed.screen);
       if (parsed.orderId) setSelectedOrderId(parsed.orderId);
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
-  }, [setCurrentScreen, setPendingAdminScreen, setSelectedOrderId, setShowAdminAuthModal, userRole]);
+  }, [isAuthenticated, setCurrentScreen, setPendingAdminScreen, setSelectedOrderId, userRole]);
 
   const navigate = useCallback(
     (
@@ -262,13 +280,27 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       }
     ) => {
       setMobileDrawerOpen(false);
-      if (screen.startsWith('admin-') && (!isAuthenticated || userRole !== 'admin')) {
+      if (isAdminProtectedScreen(screen) && (!isAuthenticated || userRole !== 'admin')) {
         if (options?.orderId) setSelectedOrderId(options.orderId);
         if (options?.editOrderId !== undefined) setEditingOrderId(options.editOrderId);
         if (options?.stageFilter !== undefined) setAdminOrderStageFilter(options.stageFilter);
         setPendingAdminScreen(screen);
-        setShowAdminAuthModal(true);
+        setCurrentScreen('admin-login');
+        window.location.hash = '#/admin/login';
         return;
+      }
+
+      if (isCustomerProtectedScreen(screen)) {
+        if (!isAuthenticated) {
+          setCurrentScreen('login');
+          window.location.hash = '#/login';
+          return;
+        }
+        if (userRole === 'admin') {
+          setCurrentScreen('admin-dashboard');
+          window.location.hash = '#/admin';
+          return;
+        }
       }
 
       const nextOrderId = options?.orderId ?? selectedOrderId;
@@ -301,20 +333,10 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       setMobileDrawerOpen,
       setPendingAdminScreen,
       setSelectedOrderId,
-      setShowAdminAuthModal,
       setSupportPrefillOrder,
       userRole,
     ]
   );
-
-  const closeAdminAuthModal = useCallback(() => {
-    setShowAdminAuthModal(false);
-    setPendingAdminScreen(null);
-    if (currentScreen.startsWith('admin-') && userRole !== 'admin') {
-      setCurrentScreen('dashboard');
-      window.location.hash = '#/dashboard';
-    }
-  }, [currentScreen, setCurrentScreen, setPendingAdminScreen, setShowAdminAuthModal, userRole]);
 
   const goBack = useCallback(() => {
     if (history.length > 0) {
@@ -322,27 +344,12 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       setHistory((h) => h.slice(0, -1));
       setCurrentScreen(prev);
       window.location.hash = screenToHash(prev, selectedOrderId);
+    } else if (!isAuthenticated) {
+      navigate('portal-select');
     } else {
       navigate(userRole === 'admin' ? 'admin-dashboard' : 'dashboard');
     }
-  }, [history, navigate, selectedOrderId, setCurrentScreen, setHistory, userRole]);
-
-  const switchPortalRole = useCallback(
-    (role: 'customer' | 'admin') => {
-      setMobileDrawerOpen(false);
-      if (role === 'admin') {
-        if (userRole === 'admin' && isAuthenticated) {
-          navigate('admin-dashboard');
-        } else {
-          setPendingAdminScreen('admin-dashboard');
-          setShowAdminAuthModal(true);
-        }
-      } else {
-        void loginDemoCustomer();
-      }
-    },
-    [isAuthenticated, loginDemoCustomer, navigate, setMobileDrawerOpen, setPendingAdminScreen, setShowAdminAuthModal, userRole]
-  );
+  }, [history, isAuthenticated, navigate, selectedOrderId, setCurrentScreen, setHistory, userRole]);
 
   const trackOrderByQuery = async (query: string) => {
     const clean = query.trim();
@@ -429,6 +436,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       vin: string;
       invoiceAmount: string;
       imageUrl?: string;
+      vehicleSpecs?: VehicleTechnicalSpecs;
     }
   ) => {
     setIsMutating(true);
@@ -549,6 +557,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     invoiceAmount: string;
     orderCode: string;
     imageUrl?: string;
+    vehicleSpecs?: VehicleTechnicalSpecs;
   }) => {
     setIsMutating(true);
     try {
@@ -891,9 +900,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         lastInviteCode,
         clearLastInviteCode: () => setLastInviteCode(null),
         navigate,
-        closeAdminAuthModal,
         goBack,
-        switchPortalRole,
         trackOrderByQuery,
         updateOrderStage,
         revertOrderStage,

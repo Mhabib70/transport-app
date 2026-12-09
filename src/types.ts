@@ -1,5 +1,7 @@
 export type ScreenId =
+  | 'portal-select'
   | 'login'
+  | 'admin-login'
   | 'dashboard'
   | 'orders'
   | 'order-tracking'
@@ -57,6 +59,31 @@ export interface OrderPayment {
   status: 'paid' | 'pending';
 }
 
+export interface VehicleTechnicalSpecs {
+  source: 'fueleconomy' | 'nhtsa' | 'manual';
+  vehicleId?: string;
+  make: string;
+  model: string;
+  year: string;
+  trim?: string;
+  bodyClass?: string;
+  engine?: string;
+  cylinders?: string;
+  displacementL?: string;
+  horsepower?: string;
+  transmission?: string;
+  driveType?: string;
+  fuelType?: string;
+  cityMpg?: string;
+  highwayMpg?: string;
+  combinedMpg?: string;
+  co2Gpm?: string;
+  doors?: string;
+  plantCountry?: string;
+  manufacturer?: string;
+  forcedInduction?: string;
+}
+
 export interface VehicleOrder {
   id: string; // e.g. ORD-1403-0042
   vehicleModel: string;
@@ -76,6 +103,7 @@ export interface VehicleOrder {
   updatedAt: string;
   dayOfAzar: string;
   imageUrl?: string;
+  vehicleSpecs?: VehicleTechnicalSpecs;
   stageLogs: StageLog[];
   documents: OrderDocument[];
   payments: OrderPayment[];

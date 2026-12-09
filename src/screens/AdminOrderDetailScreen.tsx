@@ -1,12 +1,23 @@
 import React, { useEffect, useState } from 'react';
+import { CorridorRouteMap } from '../components/CorridorRouteMap';
+import { CustomsPathwayPanel } from '../components/CustomsPathwayPanel';
 import { EmptyState } from '../components/EmptyState';
 import { MaterialIcon, SafeImage } from '../components/MaterialIcon';
 import { PageHeader } from '../components/PageHeader';
 import { UserAvatar } from '../components/UserAvatar';
+import { VehicleSpecsCard } from '../components/VehicleSpecsCard';
 import { useApp } from '../context/AppContext';
-import type { CustomsStatus } from '../types';
 
 type DetailTab = 'summary' | 'timeline' | 'docs' | 'notifications' | 'payments';
+
+const STAGE_ICONS: Record<number, string> = {
+  1: 'receipt_long',
+  2: 'directions_car',
+  3: 'directions_boat',
+  4: 'gavel',
+  5: 'local_shipping',
+  6: 'verified',
+};
 
 export function AdminOrderDetailScreen() {
   const {
@@ -262,41 +273,90 @@ export function AdminOrderDetailScreen() {
           </div>
         </section>
 
+        {/* Live Dubai → Iran Customs Corridor Schematic */}
+        <CorridorRouteMap
+          currentStage={order.currentStage}
+          customsStatus={order.customsStatus}
+          billOfLading={order.billOfLading}
+          customsCode={order.customsCode}
+          selectedTargetStage={activeTab === 'summary' ? targetStage : undefined}
+          onSelectStage={(stage) => {
+            setTargetStage(stage);
+            setActiveTab('summary');
+          }}
+        />
+
         {/* Tab Content */}
         {activeTab === 'summary' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
-            <section className="lg:col-span-7 rounded-lg bg-surface-card border border-accent card-elevated p-gutter-lg flex flex-col gap-gutter-md">
-              <div className="flex items-center justify-between">
-                <h2 className="font-title text-title-md text-ink">
-                  {t.adminOrderDetail.changeStageTitle}
-                </h2>
-                <span className="font-label text-label-sm text-warning tabular-nums">
+            <section className="lg:col-span-7 rounded-lg bg-surface-card border border-line card-elevated p-gutter-lg flex flex-col gap-gutter-md">
+              <div className="flex items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-line">
+                <div className="flex items-center gap-gutter-xs">
+                  <MaterialIcon name="published_with_changes" className="text-title-md text-brand shrink-0" />
+                  <h2 className="font-title text-title-md text-ink">
+                    {t.adminOrderDetail.changeStageTitle}
+                  </h2>
+                </div>
+                <span className="font-label text-label-sm text-warning tabular-nums shrink-0">
                   {t.adminOrderDetail.currentStageBadge(formatNumber(order.currentStage))}
                 </span>
               </div>
 
               {roleStageHint && (
-                <div className="rounded-md bg-surface-subtle border border-line px-gutter-md py-gutter-xs font-label text-label-sm text-ink-muted">
-                  {roleStageHint}
+                <div className="rounded-md bg-surface-subtle border border-line px-gutter-md py-gutter-xs font-label text-label-sm text-ink-muted flex items-center gap-gutter-xs">
+                  <MaterialIcon name="info" className="text-body-md text-brand shrink-0" />
+                  <span>{roleStageHint}</span>
                 </div>
               )}
 
-              <label className="flex flex-col gap-gutter-xs">
+              {/* Interactive 6-Stage Corridor Checkpoint Selector */}
+              <div className="flex flex-col gap-gutter-xs">
                 <span className="font-label text-label-sm text-ink-muted">
                   {t.adminOrderDetail.selectNewStage}
                 </span>
-                <select
-                  value={targetStage}
-                  onChange={(e) => setTargetStage(Number(e.target.value))}
-                  className="w-full rounded-md bg-surface-subtle border border-line px-gutter-lg py-gutter-sm font-body text-body-md text-ink focus:border-accent focus:outline-none"
-                >
-                  {[1, 2, 3, 4, 5, 6].map((st) => (
-                    <option key={st} value={st}>
-                      {formatNumber(st)}. {stageTitle(st)}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-xs" role="radiogroup" aria-label={t.adminOrderDetail.selectNewStage}>
+                  {[1, 2, 3, 4, 5, 6].map((st) => {
+                    const isSelected = targetStage === st;
+                    const isCurrent = order.currentStage === st;
+                    const isDone = st < order.currentStage || (order.currentStage === 6 && st === 6);
+                    return (
+                      <button
+                        key={st}
+                        type="button"
+                        role="radio"
+                        aria-checked={isSelected}
+                        onClick={() => setTargetStage(st)}
+                        className={`text-start rounded-md border p-gutter-sm flex items-center gap-gutter-sm transition-all cursor-pointer ${
+                          isSelected
+                            ? 'border-accent bg-surface-elevated'
+                            : 'border-line bg-surface-subtle hover:border-accent/60'
+                        }`}
+                      >
+                        <span
+                          className={`w-8 h-8 rounded-lg border inline-flex items-center justify-center shrink-0 ${
+                            isSelected
+                              ? 'bg-cta text-on-cta border-cta'
+                              : isDone
+                                ? 'bg-surface-card border-accent text-brand'
+                                : 'bg-surface-card border-line text-ink-muted'
+                          }`}
+                        >
+                          <MaterialIcon name={STAGE_ICONS[st] ?? 'circle'} className="text-body-md" />
+                        </span>
+                        <div className="flex flex-col min-w-0 flex-1">
+                          <span className="font-title text-label-lg text-ink truncate">
+                            {formatNumber(st)}. {stageTitle(st)}
+                          </span>
+                          <span className="font-label text-label-sm text-ink-muted truncate">
+                            {t.customsCorridor.stageOwnerRoles[st]}
+                            {isCurrent ? ` · ${t.tracking.currentStageSuffix}` : ''}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
               <label className="flex flex-col gap-gutter-xs">
                 <span className="font-label text-label-sm text-ink-muted">
@@ -316,7 +376,7 @@ export function AdminOrderDetailScreen() {
                   type="button"
                   disabled={isMutating}
                   onClick={handleStageUpdate}
-                  className="w-full rounded-full bg-cta text-on-cta py-gutter-md px-gutter-lg font-label text-label-sm hover:opacity-90 transition-opacity disabled:opacity-60 whitespace-nowrap"
+                  className="w-full rounded-full bg-cta text-on-cta py-gutter-md px-gutter-lg font-label text-label-sm hover:opacity-90 transition-opacity disabled:opacity-60 whitespace-nowrap cursor-pointer"
                 >
                   <span>{isMutating ? t.common.submitting : t.adminOrderDetail.submitStageBtn}</span>
                 </button>
@@ -329,7 +389,7 @@ export function AdminOrderDetailScreen() {
                       : t.adminOrderDetail.revertTooltip
                   }
                   onClick={() => void revertOrderStage(order.id)}
-                  className="w-full rounded-full bg-surface-subtle border border-line text-ink-muted py-gutter-md px-gutter-lg font-label text-label-sm hover:border-accent transition-colors disabled:opacity-50 whitespace-nowrap"
+                  className="w-full rounded-full bg-surface-subtle border border-line text-ink-muted py-gutter-md px-gutter-lg font-label text-label-sm hover:border-accent transition-colors disabled:opacity-50 whitespace-nowrap cursor-pointer"
                 >
                   <span>
                     {staffRole !== 'admin'
@@ -340,38 +400,23 @@ export function AdminOrderDetailScreen() {
               </div>
             </section>
 
-            {/* Quick Customs Pathway Control */}
-            <section className="lg:col-span-5 rounded-lg bg-surface-card border border-line card-elevated p-gutter-lg flex flex-col gap-gutter-md">
-              <span className="font-title text-title-md text-ink">
-                {t.adminOrderDetail.customsControlTitle}
-              </span>
-              <p className="font-body text-body-md text-ink-muted">
-                {t.adminOrderDetail.customsControlDesc}
-              </p>
-              <div className="grid grid-cols-3 gap-gutter-sm">
-                {(
-                  [
-                    { key: 'green', label: t.customsShort.green, activeCls: 'bg-success text-on-success' },
-                    { key: 'yellow', label: t.customsShort.yellow, activeCls: 'bg-warning text-on-warning' },
-                    { key: 'red', label: t.customsShort.red, activeCls: 'bg-danger text-on-danger' },
-                  ] as { key: CustomsStatus; label: string; activeCls: string }[]
-                ).map((c) => (
-                  <button
-                    key={c.key}
-                    type="button"
-                    disabled={isMutating}
-                    onClick={() => void updateOrderCustoms(order.id, c.key)}
-                    className={`rounded-full py-gutter-sm font-label text-label-sm transition-colors disabled:opacity-60 ${
-                      order.customsStatus === c.key
-                        ? c.activeCls
-                        : 'bg-surface-subtle border border-line text-ink-muted hover:border-accent'
-                    }`}
-                  >
-                    {c.label}
-                  </button>
-                ))}
+            {/* Executive Customs Pathway Panel */}
+            <div className="lg:col-span-5">
+              <CustomsPathwayPanel
+                orderId={order.id}
+                customsStatus={order.customsStatus}
+                customsCode={order.customsCode}
+                documentsCount={order.documents.length}
+                isMutating={isMutating}
+                onSelectCustoms={(lane) => void updateOrderCustoms(order.id, lane)}
+              />
+            </div>
+
+            {order.vehicleSpecs && (
+              <div className="lg:col-span-12">
+                <VehicleSpecsCard specs={order.vehicleSpecs} />
               </div>
-            </section>
+            )}
           </div>
         )}
 

@@ -96,22 +96,29 @@ export function AdminOrdersScreen() {
             )}
           </div>
 
-          {/* Stage Filter Tabs */}
+          {/* Stage Filter Tabs with Live Counts */}
           <div className="flex items-center gap-gutter-xs overflow-x-auto pb-gutter-xs lg:pb-0">
-            {stageTabs.map((tab) => (
-              <button
-                key={String(tab.key)}
-                type="button"
-                onClick={() => setAdminOrderStageFilter(tab.key)}
-                className={`rounded-full px-gutter-md py-gutter-xs font-label text-label-sm shrink-0 whitespace-nowrap transition-colors ${
-                  adminOrderStageFilter === tab.key
-                    ? 'bg-cta text-on-cta'
-                    : 'bg-surface-card border border-line text-ink-muted hover:border-accent'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
+            {stageTabs.map((tab) => {
+              const count =
+                tab.key === 'all'
+                  ? orders.length
+                  : orders.filter((o) => o.currentStage === tab.key).length;
+              return (
+                <button
+                  key={String(tab.key)}
+                  type="button"
+                  onClick={() => setAdminOrderStageFilter(tab.key)}
+                  className={`inline-flex items-center gap-1 rounded-full px-gutter-md py-gutter-xs font-label text-label-sm shrink-0 whitespace-nowrap transition-colors cursor-pointer ${
+                    adminOrderStageFilter === tab.key
+                      ? 'bg-cta text-on-cta'
+                      : 'bg-surface-card border border-line text-ink-muted hover:border-accent'
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  <span className="tabular-nums opacity-75">({formatNumber(count)})</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -266,15 +273,33 @@ export function AdminOrdersScreen() {
                               </div>
                             </td>
                             <td className="py-gutter-md px-gutter-lg whitespace-nowrap">
-                              <span
-                                className={`font-label text-label-sm tabular-nums ${
-                                  isDelivered ? 'text-success' : 'text-brand'
-                                }`}
-                              >
-                                {isDelivered
-                                  ? t.adminOrders.delivered
-                                  : `${t.adminOrders.stageOfSix(formatNumber(order.currentStage))} · ${stageShort(order.currentStage)}`}
-                              </span>
+                              <div className="flex flex-col gap-1">
+                                <span
+                                  className={`font-label text-label-sm tabular-nums ${
+                                    isDelivered ? 'text-success' : 'text-brand'
+                                  }`}
+                                >
+                                  {isDelivered
+                                    ? t.adminOrders.delivered
+                                    : `${t.adminOrders.stageOfSix(formatNumber(order.currentStage))} · ${stageShort(order.currentStage)}`}
+                                </span>
+                                <div className="grid grid-cols-6 gap-0.5 w-24">
+                                  {[1, 2, 3, 4, 5, 6].map((step) => (
+                                    <span
+                                      key={step}
+                                      className={`h-1 rounded-full ${
+                                        step < order.currentStage
+                                          ? 'bg-accent'
+                                          : step === order.currentStage
+                                            ? isDelivered
+                                              ? 'bg-success'
+                                              : 'bg-warning'
+                                            : 'bg-surface-elevated'
+                                      }`}
+                                    />
+                                  ))}
+                                </div>
+                              </div>
                             </td>
                             <td className="py-gutter-md px-gutter-lg font-label text-label-sm whitespace-nowrap">
                               <span

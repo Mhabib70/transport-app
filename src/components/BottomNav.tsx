@@ -15,7 +15,12 @@ export function BottomNav() {
     useApp();
   const unreadCount = notifications.filter((n) => !n.read).length;
 
-  if (currentScreen === 'login' || currentScreen === 'not-found') {
+  if (
+    currentScreen === 'portal-select' ||
+    currentScreen === 'login' ||
+    currentScreen === 'admin-login' ||
+    currentScreen === 'not-found'
+  ) {
     return null;
   }
 

@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
+import { CorridorRouteMap } from '../components/CorridorRouteMap';
 import { EmptyState } from '../components/EmptyState';
 import { MaterialIcon, SafeImage } from '../components/MaterialIcon';
 import { PageHeader } from '../components/PageHeader';
 import { UserAvatar } from '../components/UserAvatar';
+import { VehicleSpecsCard } from '../components/VehicleSpecsCard';
 import { useApp } from '../context/AppContext';
 
 export function OrderTrackingScreen() {
@@ -132,6 +134,14 @@ export function OrderTrackingScreen() {
             className="w-full sm:w-56 md:w-64 h-44 sm:h-36 md:h-40 object-cover rounded-md shrink-0 border border-line"
           />
         </section>
+
+        {/* Live Dubai → Iran Corridor Schematic */}
+        <CorridorRouteMap
+          currentStage={order.currentStage}
+          customsStatus={order.customsStatus}
+          billOfLading={order.billOfLading}
+          customsCode={order.customsCode}
+        />
 
         {/* Desktop 2-Column Content Split */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
@@ -370,6 +380,9 @@ export function OrderTrackingScreen() {
             </button>
           </div>
         </div>
+
+        {/* Technical Specifications Card */}
+        {order.vehicleSpecs && <VehicleSpecsCard specs={order.vehicleSpecs} />}
       </main>
     </div>
   );

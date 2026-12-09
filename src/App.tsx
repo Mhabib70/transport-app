@@ -4,7 +4,6 @@
  */
 
 import React from 'react';
-import { AdminAuthModal } from './components/AdminAuthModal';
 import { BottomNav } from './components/BottomNav';
 import { ConfirmModal } from './components/ConfirmModal';
 import { DesktopSidebar } from './components/DesktopSidebar';
@@ -14,6 +13,7 @@ import { MaterialIcon } from './components/MaterialIcon';
 import { MobileDrawer } from './components/MobileDrawer';
 import { AppProvider, useApp } from './context/AppContext';
 import { AdminDashboardScreen } from './screens/AdminDashboardScreen';
+import { AdminLoginScreen } from './screens/AdminLoginScreen';
 import { AdminOrderDetailScreen } from './screens/AdminOrderDetailScreen';
 import { AdminOrderNewScreen } from './screens/AdminOrderNewScreen';
 import { AdminOrdersScreen } from './screens/AdminOrdersScreen';
@@ -27,20 +27,30 @@ import { NotFoundScreen } from './screens/NotFoundScreen';
 import { NotificationsScreen } from './screens/NotificationsScreen';
 import { OrderTrackingScreen } from './screens/OrderTrackingScreen';
 import { OrdersOverviewScreen } from './screens/OrdersOverviewScreen';
+import { PortalGatewayScreen } from './screens/PortalGatewayScreen';
 import { ProfileScreen } from './screens/ProfileScreen';
 import { SupportScreen } from './screens/SupportScreen';
 
 function AppContent() {
   const { currentScreen, toast, isInitializing } = useApp();
 
+  const isAuthScreen =
+    currentScreen === 'portal-select' ||
+    currentScreen === 'login' ||
+    currentScreen === 'admin-login';
+
   const renderScreen = () => {
-    if (isInitializing && currentScreen !== 'login') {
+    if (isInitializing && !isAuthScreen) {
       return <LoadingSkeleton />;
     }
 
     switch (currentScreen) {
+      case 'portal-select':
+        return <PortalGatewayScreen />;
       case 'login':
         return <LoginScreen />;
+      case 'admin-login':
+        return <AdminLoginScreen />;
       case 'dashboard':
         return <CustomerDashboardScreen />;
       case 'orders':
@@ -76,20 +86,18 @@ function AppContent() {
     }
   };
 
-  const isLoginScreen = currentScreen === 'login';
-
   return (
     <div
       className={`min-h-screen bg-canvas text-ink font-body ${
-        isLoginScreen ? '' : 'lg:ps-72'
+        isAuthScreen ? '' : 'lg:ps-72'
       }`}
     >
-      {!isLoginScreen && <DesktopSidebar />}
+      {!isAuthScreen && <DesktopSidebar />}
 
       <div className="min-h-screen w-full flex flex-col">
         <div
           className={`w-full min-h-screen bg-canvas mx-auto ${
-            isLoginScreen
+            isAuthScreen
               ? 'max-w-7xl md:pe-16'
               : 'max-w-7xl md:pe-16 lg:ps-gutter-lg lg:pe-20 xl:ps-section xl:pe-24'
           }`}
@@ -101,7 +109,6 @@ function AppContent() {
       <FloatingUtilityDock />
       <BottomNav />
       <MobileDrawer />
-      <AdminAuthModal />
       <ConfirmModal />
 
       {toast && (

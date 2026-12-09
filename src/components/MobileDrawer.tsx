@@ -14,7 +14,6 @@ export function MobileDrawer() {
     navigate,
     userRole,
     staffRole,
-    switchPortalRole,
     currentUserName,
     currentUserEmail,
     notifications,
@@ -104,31 +103,6 @@ export function MobileDrawer() {
               className="w-10 h-10 rounded-full bg-surface-subtle border border-line inline-flex items-center justify-center text-ink"
             >
               <MaterialIcon name="close" className="text-title-md" />
-            </button>
-          </div>
-
-          <div className="grid grid-cols-2 gap-1 p-1 rounded-full bg-surface-subtle border border-line">
-            <button
-              type="button"
-              onClick={() => switchPortalRole('customer')}
-              className={`py-gutter-xs px-gutter-sm rounded-full font-label text-label-sm transition-colors whitespace-nowrap ${
-                userRole === 'customer'
-                  ? 'bg-cta text-on-cta'
-                  : 'text-ink-muted hover:text-ink'
-              }`}
-            >
-              {t.nav.customerPanel}
-            </button>
-            <button
-              type="button"
-              onClick={() => switchPortalRole('admin')}
-              className={`py-gutter-xs px-gutter-sm rounded-full font-label text-label-sm transition-colors whitespace-nowrap ${
-                userRole === 'admin'
-                  ? 'bg-cta text-on-cta'
-                  : 'text-ink-muted hover:text-ink'
-              }`}
-            >
-              {t.nav.adminPanel}
             </button>
           </div>
 

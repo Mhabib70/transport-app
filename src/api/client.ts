@@ -91,3 +91,82 @@ export async function downloadAuthenticatedBlob(path: string, fallbackFilename: 
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
 }
+
+export interface VehicleMakeOption {
+  name: string;
+  source: 'fueleconomy' | 'nhtsa';
+}
+
+export interface VehicleModelOption {
+  name: string;
+  hasEpaSpecs: boolean;
+}
+
+export interface VehicleTrimOption {
+  id: string;
+  label: string;
+}
+
+export function fetchVehicleYears(): Promise<{ years: string[] }> {
+  return apiFetch('/api/vehicles/years');
+}
+
+export function fetchVehicleMakes(year: string): Promise<{ makes: VehicleMakeOption[] }> {
+  return apiFetch(`/api/vehicles/makes?year=${encodeURIComponent(year)}`);
+}
+
+export function fetchVehicleModels(
+  year: string,
+  make: string
+): Promise<{ models: VehicleModelOption[] }> {
+  return apiFetch(
+    `/api/vehicles/models?year=${encodeURIComponent(year)}&make=${encodeURIComponent(make)}`
+  );
+}
+
+export function fetchVehicleTrims(
+  year: string,
+  make: string,
+  model: string
+): Promise<{ trims: VehicleTrimOption[] }> {
+  return apiFetch(
+    `/api/vehicles/trims?year=${encodeURIComponent(year)}&make=${encodeURIComponent(make)}&model=${encodeURIComponent(model)}`
+  );
+}
+
+export function fetchVehicleSpecs(
+  vehicleId: string
+): Promise<{ specs: import('../types').VehicleTechnicalSpecs }> {
+  return apiFetch(`/api/vehicles/specs/${encodeURIComponent(vehicleId)}`);
+}
+
+export function decodeVehicleVin(vin: string): Promise<{
+  specs: import('../types').VehicleTechnicalSpecs;
+  warnings?: string;
+}> {
+  return apiFetch(`/api/vehicles/decode-vin/${encodeURIComponent(vin)}`);
+}
+
+export interface VehiclePhotoItem {
+  url: string;
+  fullUrl: string;
+  title: string;
+  width: number;
+  height: number;
+}
+
+export function fetchVehiclePhotos(params: {
+  make?: string;
+  model?: string;
+  year?: string;
+  q?: string;
+}): Promise<{ photos: VehiclePhotoItem[] }> {
+  const qs = new URLSearchParams();
+  if (params.make) qs.set('make', params.make);
+  if (params.model) qs.set('model', params.model);
+  if (params.year) qs.set('year', params.year);
+  if (params.q) qs.set('q', params.q);
+  return apiFetch(`/api/vehicles/photos?${qs.toString()}`);
+}
+
+
