@@ -29,14 +29,35 @@
 ## اجرا روی سرور شخصی (VPS)
 
 ```bash
-git clone https://github.com/Mhabib70/transport-app.git
-cd transport-app/bale-bot
-# متغیرهای محیطی را روی سرور تنظیم کنید، سپس:
+# 1) کد را از گیت‌هاب بگیرید
+sudo mkdir -p /opt && cd /opt
+sudo git clone https://github.com/Mhabib70/transport-app.git transport-app
+cd /opt/transport-app/bale-bot
+
+# 2) متغیرهای محیطی را روی سرور بسازید (توکن‌ها فقط روی همین سرور می‌مانند)
+cp .env.example .env
+nano .env   # BALE_BOT_TOKEN، BOT_API_TOKEN و APP_URL را پر کنید
+
+# 3) اجرا
 npm install
 npm start
 ```
 
 حالت پیش‌فرض `polling` است و برای سرور شخصی نیازی به وب‌هوک نیست.
+
+### اجرا به‌صورت سرویس (استارت خودکار پس از ریست)
+
+```bash
+sudo cp bale-bot.service /etc/systemd/system/
+# در فایل، WorkingDirectory و User را مطابق سرور خود اصلاح کنید
+sudo systemctl daemon-reload
+sudo systemctl enable --now bale-bot
+sudo systemctl status bale-bot   # بررسی وضعیت
+journalctl -u bale-bot -f        # مشاهده لاگ زنده
+```
+
+> `BOT_API_TOKEN` ربات باید **exact همان مقدار** `BOT_API_TOKEN` در `.env` سایت باشد،
+> و `APP_URL` باید آدرس عمومی و در دسترس سایت باشد تا ربات بتواند با API سایت حرف بزند.
 
 ## اجرای محلی (توسعه‌دهنده)
 

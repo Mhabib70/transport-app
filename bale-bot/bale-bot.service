@@ -1,0 +1,20 @@
+# systemd unit for running the Bale bot as a background service on a VPS.
+# Adjust paths and user to match your server, then:
+#   sudo cp bale-bot.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now bale-bot
+[Unit]
+Description=Bale transport bot (Dubai-Lenghe-Anzali)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/transport-app/bale-bot
+EnvironmentFile=/opt/transport-app/bale-bot/.env
+ExecStart=/usr/bin/node index.js
+Restart=always
+RestartSec=5
+User=www-data
+
+[Install]
+WantedBy=multi-user.target
