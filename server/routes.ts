@@ -339,7 +339,11 @@ export function createApiRouter(): express.Router {
     }
 
     const envCode = process.env.ADMIN_ACCESS_CODE?.trim();
-    if (isStaffUser(user) && envCode) {
+    // The env access code is the master credential for the main admin account
+    // only. Every other user code (manager, dubai_agent, lenghe_user,
+    // anzali_user, sales, transport_operator) authenticates with its own
+    // password, so admin-managed resets and role changes stay meaningful.
+    if (user.role === 'admin' && envCode) {
       if (!safeEqualStrings(password, envCode)) {
         res.status(401).json({ error: 'کد دسترسی مدیر نادرست است.' });
         return;
