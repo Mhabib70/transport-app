@@ -20,6 +20,12 @@
 
 ---
 
+## 📋 Documentation
+
+- [مستر پرامپت سیستم مدیریت حمل خودرو (دبی ← لنگه ← انزلی)](./docs/master-prompt.md)
+
+---
+
 ## 🌐 English Documentation
 
 ### Overview
@@ -224,6 +230,8 @@ The SQLite database auto-seeds realistic test personas and **5 luxury SUV orders
 <div dir="rtl">
 
 ## 🇮🇷 مستندات فارسی
+
+- [مستر پرامپت سیستم مدیریت حمل خودرو (دبی ← لنگه ← انزلی)](./docs/master-prompt.md)
 
 ### معرفی سامانه
 
