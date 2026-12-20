@@ -3,8 +3,25 @@ import { assertConfig, config } from './config.js';
 import { baleApi } from './baleApi.js';
 import { handleUpdate } from './bot.js';
 
+function healthServer() {
+  return http.createServer((req, res) => {
+    if (req.method === 'GET' && req.url === '/health') {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: true, mode: config.mode }));
+      return;
+    }
+    res.writeHead(404);
+    res.end();
+  });
+}
+
 async function runPolling() {
   console.log('Bot started in polling mode.');
+  // Polling has no inbound webhook endpoint, but a health endpoint is still
+  // required so hosts (Render, systemd, Docker) can probe the process.
+  healthServer().listen(config.port, () => {
+    console.log(`Health endpoint listening on port ${config.port}/health`);
+  });
   let offset = 0;
   for (;;) {
     try {
@@ -22,7 +39,12 @@ async function runPolling() {
 
 async function runWebhook() {
   const server = http.createServer(async (req, res) => {
-    if (req.method === 'GET' && (req.url === '/health' || req.url.startsWith(config.webhookPath))) {
+    if (req.method === 'GET' && req.url === '/health') {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: true, mode: 'webhook' }));
+      return;
+    }
+    if (req.method === 'GET' && req.url.startsWith(config.webhookPath)) {
       res.writeHead(200);
       res.end('ok');
       return;

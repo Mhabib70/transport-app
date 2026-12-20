@@ -21,4 +21,7 @@ export const siteApi = {
   submitOwnerForm: (form) => post('/bot/owner-form', form),
   uploadImage: (vin, dataBase64, mimeType) =>
     post('/bot/media', { vin, kind: 'image', data: dataBase64, mimeType }),
+  // Videos never leave the bot; only a metadata record is registered on the
+  // site (the reference is not a public URL and is never served by the site).
+  registerVideo: (vin, reference) => post('/bot/media', { vin, kind: 'video', url: reference }),
 };
