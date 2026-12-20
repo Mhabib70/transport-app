@@ -435,7 +435,7 @@ export function createTransportRouter(): express.Router {
     }
     const ship = db.prepare('SELECT id FROM ships WHERE id = ?').get(String(shipId));
     if (!ship) {
-      res.status(404).json({ error: 'اظهار یافت نشد.' });
+      res.status(404).json({ error: 'کشتی یافت نشد.' });
       return;
     }
     const id = newId('decl');
