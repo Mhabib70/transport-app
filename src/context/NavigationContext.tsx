@@ -68,6 +68,20 @@ export function screenToHash(screen: ScreenId, orderId?: string): string {
       return '#/admin/reports';
     case 'admin-settings':
       return '#/admin/settings';
+    case 'admin-transport':
+      return '#/admin/transport';
+    case 'admin-car-detail':
+      return `#/admin/cars/${encodeURIComponent(orderId ?? '')}`;
+    case 'admin-dubai-new':
+      return '#/admin/dubai/new';
+    case 'admin-user-codes':
+      return '#/admin/user-codes';
+    case 'admin-field-visibility':
+      return '#/admin/field-visibility';
+    case 'admin-audit-log':
+      return '#/admin/audit-log';
+    case 'public-bol':
+      return `#/bol/${encodeURIComponent(orderId ?? '')}`;
   }
 }
 
@@ -98,7 +112,15 @@ export function parseHash(hash: string): { screen: ScreenId; orderId?: string } 
     if (parts[1] === 'users') return { screen: 'admin-users' };
     if (parts[1] === 'reports') return { screen: 'admin-reports' };
     if (parts[1] === 'settings') return { screen: 'admin-settings' };
+    if (parts[1] === 'transport') return { screen: 'admin-transport' };
+    if (parts[1] === 'cars' && parts[2]) return { screen: 'admin-car-detail', orderId: parts[2] };
+    if (parts[1] === 'dubai' && parts[2] === 'new') return { screen: 'admin-dubai-new' };
+    if (parts[1] === 'user-codes') return { screen: 'admin-user-codes' };
+    if (parts[1] === 'field-visibility') return { screen: 'admin-field-visibility' };
+    if (parts[1] === 'audit-log') return { screen: 'admin-audit-log' };
   }
+
+  if (parts[0] === 'bol' && parts[1]) return { screen: 'public-bol', orderId: parts[1] };
 
   return { screen: 'not-found' };
 }

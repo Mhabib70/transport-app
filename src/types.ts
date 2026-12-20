@@ -16,9 +16,24 @@ export type ScreenId =
   | 'admin-shipments'
   | 'admin-users'
   | 'admin-reports'
-  | 'admin-settings';
+  | 'admin-settings'
+  | 'admin-transport'
+  | 'admin-car-detail'
+  | 'admin-dubai-new'
+  | 'admin-user-codes'
+  | 'admin-field-visibility'
+  | 'admin-audit-log'
+  | 'public-bol';
 
-export type UserRole = 'customer' | 'admin' | 'sales' | 'dubai_agent' | 'transport_operator';
+export type UserRole =
+  | 'customer'
+  | 'admin'
+  | 'sales'
+  | 'dubai_agent'
+  | 'transport_operator'
+  | 'manager'
+  | 'lenghe_user'
+  | 'anzali_user';
 
 export type CustomsStatus = 'green' | 'yellow' | 'red';
 
@@ -213,4 +228,152 @@ export interface ReportSummary {
   customsClearancePct: number;
   domesticTransitPct: number;
   filteredOrdersCount: number;
+}
+
+// ---------------------------------------------------------------------------
+// Transport module: Dubai → Lenghe → Anzali vehicle transport management
+// ---------------------------------------------------------------------------
+
+export type CarStatus =
+  | 'registered_dubai'
+  | 'loaded_lenghe'
+  | 'in_transit'
+  | 'unloaded_anzali'
+  | 'ready_for_delivery'
+  | 'delivered';
+
+export type CustomerFieldKey =
+  | 'current_location'
+  | 'vin'
+  | 'driver_name'
+  | 'origin'
+  | 'general_status'
+  | 'loading_date'
+  | 'declaration_code'
+  | 'owner_info'
+  | 'national_id'
+  | 'mobile'
+  | 'owner_form'
+  | 'videos'
+  | 'internal_notes';
+
+export interface Ship {
+  id: string;
+  name: string;
+  originPort: string;
+  departureDate: string;
+  destinationPort: string;
+  status: string;
+  createdAt: string;
+}
+
+export interface Declaration {
+  id: string;
+  shipId: string;
+  shipName?: string;
+  declarationCode: string;
+  carCount: number;
+  registeredCount?: number;
+  createdAt: string;
+}
+
+export interface Trailer {
+  id: string;
+  plate: string;
+  driverName: string;
+  driverPhone: string;
+  driverPlate: string;
+  carCount?: number;
+  createdAt: string;
+}
+
+export interface OwnerForm {
+  id: string;
+  vin: string;
+  firstName: string;
+  lastName: string;
+  nationalId: string;
+  vehicleType: string;
+  mobile: string;
+  createdAt: string;
+}
+
+export interface StatusHistoryEntry {
+  id: number;
+  status: CarStatus;
+  location: string;
+  actor: string;
+  note?: string;
+  createdAt: string;
+}
+
+export interface VerificationEntry {
+  id: number;
+  entityType: string;
+  entityId: string;
+  field?: string;
+  verifiedBy: string;
+  verifiedAt: string;
+}
+
+export interface TransportCar {
+  vin: string;
+  model: string;
+  name: string;
+  color: string;
+  ownerName: string;
+  customerEmail?: string;
+  declarationId?: string;
+  declarationCode?: string;
+  shipId?: string;
+  shipName?: string;
+  trailerId?: string;
+  trailerPlate?: string;
+  driverName?: string;
+  driverPhone?: string;
+  status: CarStatus;
+  currentLocation: string;
+  imageUrl?: string;
+  loadingDate?: string;
+  departureDate?: string;
+  etaAnzali?: string;
+  unloadDate?: string;
+  chassisChecked: boolean;
+  chassisCheckedBy?: string;
+  switchVerified: boolean;
+  switchVerifiedBy?: string;
+  ownerPresent: boolean;
+  ownerPresentAt?: string;
+  ownerPresentBy?: string;
+  deliveredAt?: string;
+  internalNotes?: string;
+  bolToken?: string;
+  bolUrl?: string;
+  images: string[];
+  statusHistory: StatusHistoryEntry[];
+  verifications: VerificationEntry[];
+  ownerForm?: OwnerForm | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AuditLogEntry {
+  id: string;
+  actorName: string;
+  action: string;
+  entityType: string;
+  entityId: string;
+  details?: string;
+  createdAt: string;
+}
+
+export interface UserCode {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  roleLabel: string;
+  active: boolean;
+  hasPassword: boolean;
+  createdAt: string;
 }

@@ -7,6 +7,7 @@ import {
   normalizePersianDateForCompare,
   toPersianDigits,
 } from '../src/shared/persian.ts';
+import { hashPassword } from './security.ts';
 import type {
   AdminDashboardStats,
   AppNotification,
@@ -183,6 +184,127 @@ db.exec(`
     date TEXT NOT NULL,
     tone TEXT NOT NULL
   );
+
+  -- Transport module: Dubai → Lenghe → Anzali
+  CREATE TABLE IF NOT EXISTS ships (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    origin_port TEXT NOT NULL DEFAULT 'دبی',
+    departure_date TEXT NOT NULL DEFAULT '',
+    destination_port TEXT NOT NULL DEFAULT 'لنگه',
+    status TEXT NOT NULL DEFAULT 'active',
+    created_by TEXT,
+    created_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS declarations (
+    id TEXT PRIMARY KEY,
+    ship_id TEXT NOT NULL REFERENCES ships(id) ON DELETE CASCADE,
+    declaration_code TEXT NOT NULL,
+    car_count INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS trailers (
+    id TEXT PRIMARY KEY,
+    plate TEXT NOT NULL,
+    driver_name TEXT NOT NULL DEFAULT '',
+    driver_phone TEXT NOT NULL DEFAULT '',
+    driver_plate TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS cars (
+    vin TEXT PRIMARY KEY,
+    model TEXT NOT NULL,
+    name TEXT NOT NULL DEFAULT '',
+    color TEXT NOT NULL DEFAULT '',
+    owner_name TEXT NOT NULL DEFAULT '',
+    customer_email TEXT,
+    declaration_id TEXT REFERENCES declarations(id),
+    trailer_id TEXT REFERENCES trailers(id),
+    status TEXT NOT NULL DEFAULT 'registered_dubai',
+    current_location TEXT NOT NULL DEFAULT 'دبی',
+    image_url TEXT,
+    loading_date TEXT,
+    departure_date TEXT,
+    eta_anzali TEXT,
+    unload_date TEXT,
+    chassis_checked INTEGER NOT NULL DEFAULT 0,
+    chassis_checked_by TEXT,
+    switch_verified INTEGER NOT NULL DEFAULT 0,
+    switch_verified_by TEXT,
+    owner_present INTEGER NOT NULL DEFAULT 0,
+    owner_present_at TEXT,
+    owner_present_by TEXT,
+    delivered_at TEXT,
+    internal_notes TEXT,
+    created_by TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS bills_of_lading (
+    id TEXT PRIMARY KEY,
+    vin TEXT NOT NULL REFERENCES cars(vin) ON DELETE CASCADE,
+    token TEXT UNIQUE NOT NULL,
+    issued_by TEXT,
+    issued_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS owner_forms (
+    id TEXT PRIMARY KEY,
+    vin TEXT NOT NULL REFERENCES cars(vin) ON DELETE CASCADE,
+    first_name TEXT NOT NULL,
+    last_name TEXT NOT NULL,
+    national_id TEXT NOT NULL,
+    vehicle_type TEXT NOT NULL DEFAULT '',
+    mobile TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS car_media (
+    id TEXT PRIMARY KEY,
+    vin TEXT NOT NULL REFERENCES cars(vin) ON DELETE CASCADE,
+    kind TEXT NOT NULL DEFAULT 'image',
+    url TEXT NOT NULL,
+    uploaded_by TEXT,
+    created_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS car_status_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    vin TEXT NOT NULL REFERENCES cars(vin) ON DELETE CASCADE,
+    status TEXT NOT NULL,
+    location TEXT NOT NULL DEFAULT '',
+    actor TEXT NOT NULL DEFAULT '',
+    note TEXT,
+    created_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS audit_log (
+    id TEXT PRIMARY KEY,
+    actor_name TEXT NOT NULL,
+    action TEXT NOT NULL,
+    entity_type TEXT NOT NULL,
+    entity_id TEXT NOT NULL,
+    details TEXT,
+    created_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS verifications (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    entity_type TEXT NOT NULL,
+    entity_id TEXT NOT NULL,
+    field TEXT,
+    verified_by TEXT NOT NULL,
+    verified_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS field_visibility (
+    field TEXT PRIMARY KEY,
+    visible INTEGER NOT NULL DEFAULT 0
+  );
 `);
 
 function migrateSchemaColumns(): void {
@@ -196,6 +318,9 @@ function migrateSchemaColumns(): void {
   }
   if (!userColNames.has('avatar_url')) {
     db.exec(`ALTER TABLE users ADD COLUMN avatar_url TEXT;`);
+  }
+  if (!userColNames.has('active')) {
+    db.exec(`ALTER TABLE users ADD COLUMN active INTEGER NOT NULL DEFAULT 1;`);
   }
 
   const docCols = db.prepare(`PRAGMA table_info(order_documents)`).all() as unknown as { name: string }[];
@@ -697,6 +822,127 @@ export function seedInitialData(forceReset = false): void {
 }
 
 seedInitialData(false);
+
+function seedTransportData(): void {
+  const today = getCurrentPersianDate();
+  const demoPasswordHash = hashPassword('123456');
+
+  withTransaction(() => {
+    const insertUser = db.prepare(
+      `INSERT OR IGNORE INTO users (id, name, subtitle, email, phone, role, role_label, password_hash, active, created_at)
+       VALUES (?, ?, ?, ?, '', ?, ?, ?, 1, ?)`
+    );
+    const staffUsers: Array<[string, string, string, string, string]> = [
+      ['usr-dubai-1', 'دبی سعید ۱', 'dubai1@transport.ir', 'dubai_agent', 'کاربر دبی'],
+      ['usr-dubai-2', 'دبی سعید ۲', 'dubai2@transport.ir', 'dubai_agent', 'کاربر دبی'],
+      ['usr-lenghe-1', 'لنگه ۱', 'lenghe1@transport.ir', 'lenghe_user', 'کاربر لنگه'],
+      ['usr-lenghe-2', 'لنگه ۲', 'lenghe2@transport.ir', 'lenghe_user', 'کاربر لنگه'],
+      ['usr-anzali-1', 'انزلی ۱', 'anzali1@transport.ir', 'anzali_user', 'کاربر انزلی'],
+      ['usr-anzali-2', 'انزلی ۲', 'anzali2@transport.ir', 'anzali_user', 'کاربر انزلی'],
+      ['usr-anzali-3', 'انزلی ۳', 'anzali3@transport.ir', 'anzali_user', 'کاربر انزلی'],
+      ['usr-manager-1', 'عضو مدیریتی', 'manager@transport.ir', 'manager', 'عضو مدیریتی (تأییدکننده)'],
+    ];
+    for (const [id, name, email, role, roleLabel] of staffUsers) {
+      insertUser.run(id, name, `${email} · ${roleLabel}`, email, role, roleLabel, demoPasswordHash, today);
+    }
+
+    const visibilityDefaults: Array<[string, number]> = [
+      ['current_location', 1],
+      ['vin', 1],
+      ['driver_name', 1],
+      ['origin', 1],
+      ['general_status', 1],
+      ['loading_date', 1],
+      ['declaration_code', 0],
+      ['owner_info', 0],
+      ['national_id', 0],
+      ['mobile', 0],
+      ['owner_form', 0],
+      ['videos', 0],
+      ['internal_notes', 0],
+    ];
+    const insertVisibility = db.prepare(
+      'INSERT OR IGNORE INTO field_visibility (field, visible) VALUES (?, ?)'
+    );
+    for (const [field, visible] of visibilityDefaults) {
+      insertVisibility.run(field, visible);
+    }
+
+    const carCount = (db.prepare('SELECT COUNT(*) AS cnt FROM cars').get() as { cnt: number }).cnt;
+    if (carCount === 0) {
+      db.prepare(
+        `INSERT OR IGNORE INTO ships (id, name, origin_port, departure_date, destination_port, status, created_by, created_at)
+         VALUES ('ship-1', 'کشتی ستاره خلیج', 'دبی', ?, 'لنگه', 'at_sea', 'usr-dubai-1', ?)`
+      ).run(today, today);
+      db.prepare(
+        `INSERT OR IGNORE INTO declarations (id, ship_id, declaration_code, car_count, created_at)
+         VALUES ('decl-1', 'ship-1', 'EXP-1403-001', 2, ?)`
+      ).run(today);
+      db.prepare(
+        `INSERT OR IGNORE INTO trailers (id, plate, driver_name, driver_phone, driver_plate, created_at)
+         VALUES ('trailer-1', '۱۲ ب ۳۴۵ ایران ۲۲', 'احمد کریمی', '۰۹۱۲۳۴۵۶۷۸۹', '۸۷۶۵۴ ایران ۱۱', ?)`
+      ).run(today);
+
+      const insertCar = db.prepare(
+        `INSERT INTO cars (vin, model, name, color, owner_name, customer_email, declaration_id, trailer_id, status, current_location, image_url, loading_date, departure_date, eta_anzali, created_by, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      );
+      insertCar.run(
+        'VT2BW07X0NC123001',
+        'تویوتا لندکروزر ۲۰۲۴',
+        'لندکروزر',
+        'سفید',
+        'علی محمدی',
+        'ali@example.com',
+        'decl-1',
+        'trailer-1',
+        'in_transit',
+        'در مسیر به انزلی',
+        SEED_IMAGE_PATHS.LAND_CRUISER,
+        today,
+        today,
+        today,
+        'usr-dubai-1',
+        today,
+        today
+      );
+      insertCar.run(
+        'VT2BW07X0NC123002',
+        'لکسوس LX600 ۲۰۲۴',
+        'لکسوس LX600',
+        'مشکی',
+        'سارا راد',
+        'sara@example.com',
+        'decl-1',
+        null,
+        'registered_dubai',
+        'دبی',
+        SEED_IMAGE_PATHS.LEXUS_LX600,
+        null,
+        null,
+        null,
+        'usr-dubai-1',
+        today,
+        today
+      );
+
+      db.prepare(
+        `INSERT OR IGNORE INTO bills_of_lading (id, vin, token, issued_by, issued_at)
+         VALUES ('bol-1', 'VT2BW07X0NC123001', 'demo-bol-token-001', 'usr-dubai-1', ?)`
+      ).run(today);
+
+      const insertHistory = db.prepare(
+        `INSERT INTO car_status_history (vin, status, location, actor, note, created_at) VALUES (?, ?, ?, ?, ?, ?)`
+      );
+      insertHistory.run('VT2BW07X0NC123001', 'registered_dubai', 'دبی', 'دبی سعید ۱', 'ثبت خودرو و صدور بارنامه', today);
+      insertHistory.run('VT2BW07X0NC123001', 'loaded_lenghe', 'لنگه', 'لنگه ۱', 'ترخیص گمرکی و بارگیری روی تریلی', today);
+      insertHistory.run('VT2BW07X0NC123001', 'in_transit', 'در مسیر به انزلی', 'لنگه ۱', 'تریلی به سمت بندر انزلی حرکت کرد', today);
+      insertHistory.run('VT2BW07X0NC123002', 'registered_dubai', 'دبی', 'دبی سعید ۱', 'ثبت خودرو و صدور بارنامه', today);
+    }
+  });
+}
+
+seedTransportData();
 
 interface OrderRow {
   id: string;

@@ -24,6 +24,17 @@
 
 - [مستر پرامپت سیستم مدیریت حمل خودرو (دبی ← لنگه ← انزلی)](./docs/master-prompt.md)
 
+### 🚢 Transport Module (دبی ← لنگه ← انزلی)
+
+The master-prompt system is implemented as a dedicated module inside the app:
+
+- **Roles:** `admin` (مدیر اصلی)، `manager` (عضو مدیریتی با قابلیت Verify)، `dubai_agent` (کاربران دبی)، `lenghe_user` (کاربران لنگه)، `anzali_user` (کاربران انزلی)، `customer`.
+- **7-stage workflow:** ثبت در دبی → ترخیص و بارگیری لنگه → در مسیر به انزلی → تخلیه و کنترل شاسی → فرم ترخیص مالک (ربات) → آماده تحویل (شرط سوئیچ + حضور مالک) → تحویل شده.
+- **New screens:** مدیریت حمل خودرو، جزئیات خودرو با عملیات نقش‌محور، ثبت خودرو در دبی، صفحه عمومی بارنامه (`#/bol/:token`)، کدهای کاربری، نمایش فیلدهای مشتری، لاگ تغییرات.
+- **Bot API:** `POST /api/bot/owner-form` و `POST /api/bot/media` (در صورت تنظیم `BOT_API_TOKEN`، هدر `x-bot-token` الزامی است). ویدیوها فقط در ربات نگه‌داری می‌شوند و هرگز از APIهای سایت برنمی‌گردند.
+- **Public BoL:** هر خودرو با صدور بارنامه یک **لینک یکتای غیرقابل حدس** می‌گیرد که بدون احراز هویت، فقط فیلدهای مجاز مشتری را نشان می‌دهد.
+- **Demo staff accounts (password: `123456`):** `dubai1@transport.ir`، `dubai2@transport.ir`، `lenghe1@transport.ir`، `lenghe2@transport.ir`، `anzali1@transport.ir`، `anzali2@transport.ir`، `anzali3@transport.ir`، `manager@transport.ir`.
+
 ---
 
 ## 🌐 English Documentation

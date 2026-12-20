@@ -60,7 +60,7 @@ import {
   sanitizeVehicleSpecs,
 } from './vehicleCatalog.ts';
 
-interface AuthUserRow {
+export interface AuthUserRow {
   id: string;
   name: string;
   email: string;
@@ -70,15 +70,24 @@ interface AuthUserRow {
   password_hash: string | null;
   bale_connected: number;
   avatar_url: string | null;
+  active: number;
 }
 
-interface AuthedRequest extends Request {
+export interface AuthedRequest extends Request {
   authUser?: AuthUserRow;
   authToken?: string;
 }
 
 const SESSION_COOKIE_NAME = 'import_session';
-const STAFF_ROLES: UserRole[] = ['admin', 'sales', 'dubai_agent', 'transport_operator'];
+const STAFF_ROLES: UserRole[] = [
+  'admin',
+  'sales',
+  'dubai_agent',
+  'transport_operator',
+  'manager',
+  'lenghe_user',
+  'anzali_user',
+];
 const ADMIN_ROLES_SET = new Set<UserRole>(STAFF_ROLES);
 
 const ALLOWED_DOC_MIMES = new Map<string, string>([
@@ -168,7 +177,7 @@ function extractDayLabel(persianDate: string): string {
   return day.replace(/[۰-۹]/g, (ch) => String(ch.charCodeAt(0) - 0x06f0));
 }
 
-function requireAuth(req: AuthedRequest, res: Response, next: NextFunction): void {
+export function requireAuth(req: AuthedRequest, res: Response, next: NextFunction): void {
   const authHeader = req.headers.authorization;
   let token = '';
   let authenticatedViaCookie = false;
@@ -201,12 +210,18 @@ function requireAuth(req: AuthedRequest, res: Response, next: NextFunction): voi
 
   const row = db
     .prepare(
-      `SELECT u.id, u.name, u.email, u.phone, u.role, u.role_label, u.password_hash, u.bale_connected, u.avatar_url, s.expires_at
+      `SELECT u.id, u.name, u.email, u.phone, u.role, u.role_label, u.password_hash, u.bale_connected, u.avatar_url, u.active, s.expires_at
        FROM sessions s
        JOIN users u ON u.id = s.user_id
        WHERE s.token = ?`
     )
     .get(token) as (AuthUserRow & { expires_at: number }) | undefined;
+
+  if (row && !row.active) {
+    db.prepare('DELETE FROM sessions WHERE token = ?').run(token);
+    res.status(403).json({ error: 'این کد کاربری غیرفعال شده است. با مدیر اصلی تماس بگیرید.' });
+    return;
+  }
 
   if (!row || row.expires_at < Date.now()) {
     if (row) {
@@ -221,7 +236,7 @@ function requireAuth(req: AuthedRequest, res: Response, next: NextFunction): voi
   next();
 }
 
-function requireRoles(...roles: UserRole[]) {
+export function requireRoles(...roles: UserRole[]) {
   const allowed = new Set(roles);
   return (req: AuthedRequest, res: Response, next: NextFunction): void => {
     if (!req.authUser || !allowed.has(req.authUser.role)) {
@@ -310,11 +325,16 @@ export function createApiRouter(): express.Router {
     }
 
     const user = db
-      .prepare('SELECT id, name, email, phone, role, role_label, password_hash, bale_connected, avatar_url FROM users WHERE lower(email) = ?')
+      .prepare('SELECT id, name, email, phone, role, role_label, password_hash, bale_connected, avatar_url, active FROM users WHERE lower(email) = ?')
       .get(email) as AuthUserRow | undefined;
 
     if (!user) {
       res.status(401).json({ error: 'ایمیل یا رمز عبور نادرست است.' });
+      return;
+    }
+
+    if (!user.active) {
+      res.status(403).json({ error: 'این کد کاربری غیرفعال شده است. با مدیر اصلی تماس بگیرید.' });
       return;
     }
 

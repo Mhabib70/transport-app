@@ -1,4 +1,4 @@
-import type { CustomsStatus, UserRole } from '../types';
+import type { CarStatus, CustomsStatus, CustomerFieldKey, UserRole } from '../types';
 
 const PERSIAN_DIGITS = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
 
@@ -84,8 +84,45 @@ export const CUSTOMS_LABELS: Record<CustomsStatus, string> = {
 
 export const ROLE_LABELS: Record<UserRole, string> = {
   customer: 'مشتری',
-  admin: 'مدیر',
+  admin: 'مدیر اصلی',
   sales: 'کارشناس فروش',
-  dubai_agent: 'نماینده دبی',
+  dubai_agent: 'کاربر دبی',
   transport_operator: 'اپراتور حمل',
+  manager: 'عضو مدیریتی (تأییدکننده)',
+  lenghe_user: 'کاربر لنگه',
+  anzali_user: 'کاربر انزلی',
 };
+
+export const CAR_STATUS_LABELS: Record<CarStatus, string> = {
+  registered_dubai: 'ثبت در دبی',
+  loaded_lenghe: 'ترخیص و بارگیری لنگه',
+  in_transit: 'در مسیر به انزلی',
+  unloaded_anzali: 'تخلیه و کنترل شاسی انزلی',
+  ready_for_delivery: 'آماده تحویل',
+  delivered: 'تحویل شده',
+};
+
+export const CUSTOMER_FIELD_LABELS: Record<CustomerFieldKey, string> = {
+  current_location: 'مکان فعلی خودرو',
+  vin: 'شماره شاسی (VIN)',
+  driver_name: 'نام راننده',
+  origin: 'مبدأ حمل (دبی)',
+  general_status: 'وضعیت کلی',
+  loading_date: 'تاریخ بارگیری از لنگه',
+  declaration_code: 'کد اظهار گمرکی',
+  owner_info: 'اطلاعات مالک',
+  national_id: 'کد ملی',
+  mobile: 'شماره موبایل',
+  owner_form: 'فرم‌های ترخیص مالک',
+  videos: 'ویدیوها',
+  internal_notes: 'یادداشت‌های داخلی',
+};
+
+export const DEFAULT_VISIBLE_CUSTOMER_FIELDS: CustomerFieldKey[] = [
+  'current_location',
+  'vin',
+  'driver_name',
+  'origin',
+  'general_status',
+  'loading_date',
+];

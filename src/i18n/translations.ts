@@ -98,6 +98,9 @@ const fa = {
     sales: 'کارشناس فروش',
     dubai_agent: 'نماینده دبی',
     transport_operator: 'اپراتور حمل',
+    manager: 'عضو مدیریتی',
+    lenghe_user: 'کاربر لنگه',
+    anzali_user: 'کاربر انزلی',
   } as Record<UserRole, string>,
   months: {
     '01': 'فروردین',
@@ -1048,6 +1051,9 @@ const en: TranslationDict = {
     sales: 'Sales Specialist',
     dubai_agent: 'Dubai Agent',
     transport_operator: 'Transport Operator',
+    manager: 'Managing Member',
+    lenghe_user: 'Lenghe User',
+    anzali_user: 'Anzali User',
   },
   months: {
     '01': 'Farvardin',
@@ -1993,6 +1999,9 @@ const ar: TranslationDict = {
     sales: 'أخصائي مبيعات',
     dubai_agent: 'مندوب دبي',
     transport_operator: 'مشغّل النقل',
+    manager: 'عضو إداري',
+    lenghe_user: 'مستخدم لنغه',
+    anzali_user: 'مستخدم أنزلي',
   },
   months: {
     '01': 'فروردين',

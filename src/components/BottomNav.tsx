@@ -19,6 +19,7 @@ export function BottomNav() {
     currentScreen === 'portal-select' ||
     currentScreen === 'login' ||
     currentScreen === 'admin-login' ||
+    currentScreen === 'public-bol' ||
     currentScreen === 'not-found'
   ) {
     return null;

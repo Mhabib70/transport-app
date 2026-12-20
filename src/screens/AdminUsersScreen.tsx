@@ -14,6 +14,9 @@ const ALL_USER_ROLES: UserRole[] = [
   'sales',
   'dubai_agent',
   'transport_operator',
+  'manager',
+  'lenghe_user',
+  'anzali_user',
 ];
 
 export function AdminUsersScreen() {

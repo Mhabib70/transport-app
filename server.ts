@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createServer as createViteServer } from 'vite';
 import { createApiRouter } from './server/routes.ts';
+import { createTransportRouter } from './server/transport-routes.ts';
 
 async function startServer() {
   const app = express();
@@ -19,6 +20,7 @@ async function startServer() {
 
   // Mount REST API
   app.use('/api', createApiRouter());
+  app.use('/api', createTransportRouter());
 
   if (!isProd) {
     const disableHmr = process.env.DISABLE_HMR === 'true';

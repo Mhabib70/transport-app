@@ -21,7 +21,8 @@ export function FloatingUtilityDock() {
   const isAuthScreen =
     currentScreen === 'portal-select' ||
     currentScreen === 'login' ||
-    currentScreen === 'admin-login';
+    currentScreen === 'admin-login' ||
+    currentScreen === 'public-bol';
   const isAdminMode = userRole === 'admin' || currentScreen.startsWith('admin-');
   const unreadCount = notifications.filter((n) => !n.read).length;
 

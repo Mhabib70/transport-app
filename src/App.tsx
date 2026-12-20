@@ -12,7 +12,9 @@ import { LoadingSkeleton } from './components/LoadingSkeleton';
 import { MaterialIcon } from './components/MaterialIcon';
 import { MobileDrawer } from './components/MobileDrawer';
 import { AppProvider, useApp } from './context/AppContext';
+import { AdminAuditLogScreen } from './screens/AdminAuditLogScreen';
 import { AdminDashboardScreen } from './screens/AdminDashboardScreen';
+import { AdminFieldVisibilityScreen } from './screens/AdminFieldVisibilityScreen';
 import { AdminLoginScreen } from './screens/AdminLoginScreen';
 import { AdminOrderDetailScreen } from './screens/AdminOrderDetailScreen';
 import { AdminOrderNewScreen } from './screens/AdminOrderNewScreen';
@@ -21,6 +23,8 @@ import { AdminReportsScreen } from './screens/AdminReportsScreen';
 import { AdminSettingsScreen } from './screens/AdminSettingsScreen';
 import { AdminShipmentsScreen } from './screens/AdminShipmentsScreen';
 import { AdminUsersScreen } from './screens/AdminUsersScreen';
+import { AdminUserCodesScreen } from './screens/AdminUserCodesScreen';
+import { CarDetailScreen } from './screens/CarDetailScreen';
 import { CustomerDashboardScreen } from './screens/CustomerDashboardScreen';
 import { LoginScreen } from './screens/LoginScreen';
 import { NotFoundScreen } from './screens/NotFoundScreen';
@@ -29,7 +33,10 @@ import { OrderTrackingScreen } from './screens/OrderTrackingScreen';
 import { OrdersOverviewScreen } from './screens/OrdersOverviewScreen';
 import { PortalGatewayScreen } from './screens/PortalGatewayScreen';
 import { ProfileScreen } from './screens/ProfileScreen';
+import { PublicBolScreen } from './screens/PublicBolScreen';
 import { SupportScreen } from './screens/SupportScreen';
+import { DubaiRegisterScreen } from './screens/DubaiRegisterScreen';
+import { TransportDashboardScreen } from './screens/TransportDashboardScreen';
 
 function AppContent() {
   const { currentScreen, toast, isInitializing } = useApp();
@@ -37,7 +44,8 @@ function AppContent() {
   const isAuthScreen =
     currentScreen === 'portal-select' ||
     currentScreen === 'login' ||
-    currentScreen === 'admin-login';
+    currentScreen === 'admin-login' ||
+    currentScreen === 'public-bol';
 
   const renderScreen = () => {
     if (isInitializing && !isAuthScreen) {
@@ -81,6 +89,20 @@ function AppContent() {
         return <AdminReportsScreen />;
       case 'admin-settings':
         return <AdminSettingsScreen />;
+      case 'admin-transport':
+        return <TransportDashboardScreen />;
+      case 'admin-car-detail':
+        return <CarDetailScreen />;
+      case 'admin-dubai-new':
+        return <DubaiRegisterScreen />;
+      case 'admin-user-codes':
+        return <AdminUserCodesScreen />;
+      case 'admin-field-visibility':
+        return <AdminFieldVisibilityScreen />;
+      case 'admin-audit-log':
+        return <AdminAuditLogScreen />;
+      case 'public-bol':
+        return <PublicBolScreen />;
       default:
         return <NotFoundScreen />;
     }
