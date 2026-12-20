@@ -1,0 +1,283 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { config } from './config.js';
+import { baleApi, downloadFile } from './baleApi.js';
+import { siteApi } from './siteApi.js';
+
+const sessions = new Map();
+
+const MAIN_MENU = {
+  inline_keyboard: [
+    [{ text: '📋 فرم ترخیص مالک', callback_data: 'form_start' }],
+    [{ text: '📷 ارسال رسانه (لنگه / انزلی)', callback_data: 'media_start' }],
+    [{ text: '🔍 رهگیری خودرو', callback_data: 'track_start' }],
+  ],
+};
+
+const MEDIA_TYPES = {
+  photo_loading: { kind: 'image', label: 'عکس بارگیری لنگه' },
+  video_loading: { kind: 'video', label: 'ویدیو بارگیری لنگه' },
+  photo_unload: { kind: 'image', label: 'عکس تخلیه انزلی' },
+  video_unload: { kind: 'video', label: 'ویدیو تخلیه انزلی' },
+};
+
+function getState(chatId) {
+  if (!sessions.has(chatId)) sessions.set(chatId, { step: 'menu', data: {} });
+  return sessions.get(chatId);
+}
+
+function setState(chatId, step, data = {}) {
+  sessions.set(chatId, { step, data });
+}
+
+async function showMainMenu(chatId) {
+  setState(chatId, 'menu');
+  await baleApi.sendMessage(
+    chatId,
+    'سلام! به ربات سامانه حمل خودرو خوش آمدید. یک گزینه را انتخاب کنید:',
+    { reply_markup: MAIN_MENU }
+  );
+}
+
+async function askVin(chatId, step, data, prompt) {
+  setState(chatId, step, data);
+  await baleApi.sendMessage(chatId, prompt);
+}
+
+async function validateVinOrReply(chatId, vin) {
+  try {
+    const res = await siteApi.validateVin(vin);
+    if (!res.exists) {
+      await baleApi.sendMessage(chatId, 'خودرویی با این شماره شاسی در سامانه یافت نشد. لطفاً عدد را بررسی و دوباره ارسال کنید.');
+      return null;
+    }
+    return res;
+  } catch (err) {
+    await baleApi.sendMessage(chatId, `خطا در ارتباط با سامانه: ${err.message}. لطفاً دوباره تلاش کنید.`);
+    return null;
+  }
+}
+
+async function startOwnerForm(chatId) {
+  await askVin(chatId, 'form_vin', {}, 'لطفاً شماره شاسی (VIN) خودرو را ارسال کنید:');
+}
+
+async function handleFormVin(chatId, text) {
+  const car = await validateVinOrReply(chatId, text.trim());
+  if (!car) return;
+  setState(chatId, 'form_first_name', { vin: car.vin, vehicleType: car.name || car.model });
+  await baleApi.sendMessage(chatId, `خودرو پیدا شد: ${car.name || car.model}\nلطفاً نام خود را ارسال کنید:`);
+}
+
+async function handleOwnerFormStep(chatId, state, text) {
+  const { data } = state;
+  const value = text.trim();
+  if (state.step === 'form_first_name') {
+    setState(chatId, 'form_last_name', { ...data, firstName: value });
+    await baleApi.sendMessage(chatId, 'لطفاً نام خانوادگی خود را ارسال کنید:');
+  } else if (state.step === 'form_last_name') {
+    setState(chatId, 'form_national_id', { ...data, lastName: value });
+    await baleApi.sendMessage(chatId, 'لطفاً کد ملی خود را ارسال کنید:');
+  } else if (state.step === 'form_national_id') {
+    if (!/^\d{10}$/.test(value)) {
+      await baleApi.sendMessage(chatId, 'کد ملی باید ۱۰ رقم باشد. لطفاً دوباره ارسال کنید:');
+      return;
+    }
+    setState(chatId, 'form_mobile', { ...data, nationalId: value });
+    await baleApi.sendMessage(chatId, 'لطفاً شماره موبایل خود را ارسال کنید:');
+  } else if (state.step === 'form_mobile') {
+    const form = { ...data, mobile: value };
+    setState(chatId, 'form_confirm', form);
+    await baleApi.sendMessage(
+      chatId,
+      `لطفاً اطلاعات را تأیید کنید:\n\nنام: ${form.firstName} ${form.lastName}\nکد ملی: ${form.nationalId}\nموبایل: ${form.mobile}\nخودرو: ${form.vehicleType}`,
+      {
+        reply_markup: {
+          inline_keyboard: [[
+            { text: '✅ تأیید و ارسال', callback_data: 'form_submit' },
+            { text: '❌ انصراف', callback_data: 'menu' },
+          ]],
+        },
+      }
+    );
+  }
+}
+
+async function submitOwnerForm(chatId) {
+  const state = getState(chatId);
+  const form = state.data;
+  if (state.step !== 'form_confirm' || !form.vin) {
+    await showMainMenu(chatId);
+    return;
+  }
+  try {
+    await siteApi.submitOwnerForm({
+      vin: form.vin,
+      firstName: form.firstName,
+      lastName: form.lastName,
+      nationalId: form.nationalId,
+      vehicleType: form.vehicleType,
+      mobile: form.mobile,
+    });
+    await baleApi.sendMessage(chatId, 'فرم ترخیص مالک با موفقیت ثبت شد و به پنل مدیریت ارسال شد. ✅');
+  } catch (err) {
+    await baleApi.sendMessage(chatId, `خطا در ثبت فرم: ${err.message}. لطفاً دوباره تلاش کنید.`);
+  }
+  await showMainMenu(chatId);
+}
+
+async function startMedia(chatId) {
+  await baleApi.sendMessage(
+    chatId,
+    'نوع رسانه را انتخاب کنید:',
+    {
+      reply_markup: {
+        inline_keyboard: [
+          [{ text: '📷 عکس بارگیری لنگه', callback_data: 'media_type:photo_loading' }],
+          [{ text: '🎥 ویدیو بارگیری لنگه', callback_data: 'media_type:video_loading' }],
+          [{ text: '📷 عکس تخلیه انزلی', callback_data: 'media_type:photo_unload' }],
+          [{ text: '🎥 ویدیو تخلیه انزلی', callback_data: 'media_type:video_unload' }],
+        ],
+      },
+    }
+  );
+}
+
+async function chooseMediaType(chatId, mediaKey) {
+  const media = MEDIA_TYPES[mediaKey];
+  if (!media) {
+    await showMainMenu(chatId);
+    return;
+  }
+  await askVin(chatId, `media_vin:${mediaKey}`, {}, `لطفاً شماره شاسی (VIN) خودرو را برای «${media.label}» ارسال کنید:`);
+}
+
+async function handleMediaVin(chatId, state, text) {
+  const mediaKey = state.step.split(':')[1];
+  const media = MEDIA_TYPES[mediaKey];
+  const car = await validateVinOrReply(chatId, text.trim());
+  if (!car) return;
+  setState(chatId, `media_file:${mediaKey}`, { vin: car.vin });
+  await baleApi.sendMessage(
+    chatId,
+    media.kind === 'image'
+      ? 'لطفاً عکس را به‌صورت فایل تصویر ارسال کنید:'
+      : 'لطفاً ویدیو را به‌صورت فایل ویدیو ارسال کنید:'
+  );
+}
+
+async function handleMediaFile(chatId, state, message) {
+  const mediaKey = state.step.split(':')[1];
+  const media = MEDIA_TYPES[mediaKey];
+  const { vin } = state.data;
+
+  let fileId;
+  let mimeType = 'image/jpeg';
+  if (media.kind === 'image' && Array.isArray(message.photo) && message.photo.length > 0) {
+    fileId = message.photo[message.photo.length - 1].file_id;
+  } else if (media.kind === 'video' && message.video) {
+    fileId = message.video.file_id;
+    mimeType = 'video/mp4';
+  } else {
+    await baleApi.sendMessage(chatId, `لطفاً فایل ${media.kind === 'image' ? 'تصویر' : 'ویدیو'} معتبر ارسال کنید:`);
+    return;
+  }
+
+  try {
+    const file = await baleApi.getFile(fileId);
+    const buffer = await downloadFile(file.file_path);
+
+    if (media.kind === 'image') {
+      const result = await siteApi.uploadImage(vin, buffer.toString('base64'), mimeType);
+      await baleApi.sendMessage(chatId, `عکس «${media.label}» با موفقیت به خودرو ${vin} متصل و در سایت نمایش داده شد. ✅\n${result.url || ''}`);
+    } else {
+      // Videos stay in the bot's private storage and are never published to the site.
+      fs.mkdirSync(path.join(config.storageDir, 'videos'), { recursive: true });
+      const fileName = `${Date.now()}-${vin}.mp4`;
+      fs.writeFileSync(path.join(config.storageDir, 'videos', fileName), buffer);
+      await baleApi.sendMessage(chatId, `ویدیو «${media.label}» دریافت و به‌صورت خصوصی در ربات ذخیره شد. 🛡️`);
+    }
+  } catch (err) {
+    await baleApi.sendMessage(chatId, `خطا در پردازش فایل: ${err.message}. لطفاً دوباره تلاش کنید.`);
+  }
+  await showMainMenu(chatId);
+}
+
+async function startTracking(chatId) {
+  await askVin(chatId, 'track_vin', {}, 'لطفاً شماره شاسی (VIN) خودرو را برای رهگیری ارسال کنید:');
+}
+
+async function handleTrackingVin(chatId, text) {
+  const car = await validateVinOrReply(chatId, text.trim());
+  if (!car) return;
+  if (car.bolUrl) {
+    await baleApi.sendMessage(chatId, `لینک رهگیری خودرو ${car.vin}:\n${config.appUrl}${car.bolUrl}`);
+  } else {
+    await baleApi.sendMessage(chatId, `خودرو ${car.vin} (${car.name || car.model}) یافت شد، اما هنوز بارنامه‌ای برای آن صادر نشده است.`);
+  }
+  await showMainMenu(chatId);
+}
+
+async function handleCallback(chatId, callbackData) {
+  const state = getState(chatId);
+  if (callbackData === 'menu') {
+    await showMainMenu(chatId);
+  } else if (callbackData === 'form_start') {
+    await startOwnerForm(chatId);
+  } else if (callbackData === 'form_submit') {
+    await submitOwnerForm(chatId);
+  } else if (callbackData === 'media_start') {
+    await startMedia(chatId);
+  } else if (callbackData.startsWith('media_type:')) {
+    await chooseMediaType(chatId, callbackData.slice('media_type:'.length));
+  } else if (callbackData === 'track_start') {
+    await startTracking(chatId);
+  } else if (state.step === 'menu') {
+    await showMainMenu(chatId);
+  }
+}
+
+export async function handleUpdate(update) {
+  try {
+    if (update.callback_query) {
+      const { id, message, data } = update.callback_query;
+      await baleApi.answerCallbackQuery(id);
+      if (message?.chat?.id !== undefined) {
+        await handleCallback(message.chat.id, data || '');
+      }
+      return;
+    }
+
+    const message = update.message;
+    if (!message?.chat?.id) return;
+    const chatId = message.chat.id;
+    const state = getState(chatId);
+
+    const text = (message.text || '').trim();
+    if (text === '/start' || text === '/menu') {
+      await showMainMenu(chatId);
+      return;
+    }
+
+    if (state.step === 'menu') {
+      await showMainMenu(chatId);
+      return;
+    }
+
+    if (state.step === 'form_vin' && text) {
+      await handleFormVin(chatId, text);
+    } else if (state.step.startsWith('form_') && text) {
+      await handleOwnerFormStep(chatId, state, text);
+    } else if (state.step.startsWith('media_vin:') && text) {
+      await handleMediaVin(chatId, state, text);
+    } else if (state.step.startsWith('media_file:')) {
+      await handleMediaFile(chatId, state, message);
+    } else if (state.step === 'track_vin' && text) {
+      await handleTrackingVin(chatId, text);
+    } else {
+      await baleApi.sendMessage(chatId, 'لطفاً /start را برای بازگشت به منوی اصلی بزنید.');
+    }
+  } catch (err) {
+    console.error('Error handling update:', err);
+  }
+}

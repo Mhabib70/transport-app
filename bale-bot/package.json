@@ -1,0 +1,15 @@
+{
+  "name": "bale-transport-bot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Bale bot for the vehicle transport system (Dubai → Lenghe → Anzali)",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "test": "node --test test/bot.test.js"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

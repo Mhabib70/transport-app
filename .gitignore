@@ -12,3 +12,6 @@ data/
 *.keystore
 debug.keystore
 bun.lock
+
+# Bale bot private media storage (runtime user uploads)
+bale-bot/storage/

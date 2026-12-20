@@ -1,0 +1,17 @@
+export const config = {
+  token: process.env.BALE_BOT_TOKEN || '',
+  apiBase: (process.env.BALE_API_BASE || 'https://bale.ai/api').replace(/\/$/, ''),
+  fileBase: (process.env.BALE_FILE_BASE || 'https://bale.ai').replace(/\/$/, ''),
+  appUrl: (process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, ''),
+  botApiToken: process.env.BOT_API_TOKEN || '',
+  storageDir: process.env.BOT_STORAGE_DIR || './storage',
+  mode: process.env.BOT_MODE || 'polling',
+  webhookPath: process.env.WEBHOOK_PATH || '/bale-webhook',
+  port: Number(process.env.PORT || 3001),
+};
+
+export function assertConfig() {
+  if (!config.token) {
+    throw new Error('BALE_BOT_TOKEN is required. Set it in the environment of the machine running the bot.');
+  }
+}

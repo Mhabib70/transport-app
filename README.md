@@ -23,6 +23,7 @@
 ## 📋 Documentation
 
 - [مستر پرامپت سیستم مدیریت حمل خودرو (دبی ← لنگه ← انزلی)](./docs/master-prompt.md)
+- [پرامپت طراحی ربات بله](./docs/bale-bot-prompt.md) · [کد و راهنمای ربات بله](./bale-bot/README.md)
 
 ### 🚢 Transport Module (دبی ← لنگه ← انزلی)
 

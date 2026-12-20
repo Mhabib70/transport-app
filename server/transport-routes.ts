@@ -1,9 +1,11 @@
 import express from 'express';
 import type { NextFunction, Request, Response } from 'express';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import { getCurrentPersianDateTime, ROLE_LABELS } from '../src/shared/persian.ts';
 import type { CarStatus, TransportCar, UserRole } from '../src/types.ts';
-import { db, newId, withTransaction } from './db.ts';
+import { db, newId, resolveSafeUploadPath, UPLOADS_DIR, withTransaction } from './db.ts';
 import { hashPassword, safeEqualStrings } from './security.ts';
 import { requireAuth, requireRoles } from './routes.ts';
 import type { AuthedRequest } from './routes.ts';
@@ -254,6 +256,42 @@ export function createTransportRouter(): express.Router {
   // ------------------------------------------------------------------
   // Bot API (owner forms + media sync)
   // ------------------------------------------------------------------
+  router.post('/bot/validate-vin', requireBotToken, (req, res) => {
+    const vin = String(req.body?.vin ?? '').trim();
+    if (!vin) {
+      res.status(400).json({ error: 'شماره شاسی الزامی است.' });
+      return;
+    }
+    const car = getCarFull(vin);
+    if (!car) {
+      res.json({ exists: false });
+      return;
+    }
+    res.json({ exists: true, vin: car.vin, model: car.model, name: car.name, bolUrl: car.bolUrl ?? null });
+  });
+
+  router.get('/public/media/:file', (req, res) => {
+    const filePath = resolveSafeUploadPath(req.params.file);
+    if (!filePath || !fs.existsSync(filePath)) {
+      res.status(404).json({ error: 'فایل یافت نشد.' });
+      return;
+    }
+    const mimeByExt: Record<string, string> = {
+      '.jpg': 'image/jpeg',
+      '.jpeg': 'image/jpeg',
+      '.png': 'image/png',
+      '.webp': 'image/webp',
+    };
+    const mime = mimeByExt[path.extname(filePath).toLowerCase()];
+    if (!mime) {
+      res.status(404).json({ error: 'فایل یافت نشد.' });
+      return;
+    }
+    res.setHeader('Content-Type', mime);
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    fs.createReadStream(filePath).pipe(res);
+  });
+
   router.post('/bot/owner-form', requireBotToken, (req, res) => {
     const { vin, firstName, lastName, nationalId, vehicleType, mobile } = req.body ?? {};
     if (!vin || !firstName || !lastName || !nationalId) {
@@ -274,13 +312,54 @@ export function createTransportRouter(): express.Router {
   });
 
   router.post('/bot/media', requireBotToken, (req, res) => {
-    const { vin, kind, url } = req.body ?? {};
-    if (!vin || !url || (kind !== 'image' && kind !== 'video')) {
-      res.status(400).json({ error: 'شماره شاسی، نوع رسانه (image/video) و آدرس فایل الزامی است.' });
+    const { vin, kind, url, data, mimeType } = req.body ?? {};
+    if (!vin || (kind !== 'image' && kind !== 'video')) {
+      res.status(400).json({ error: 'شماره شاسی و نوع رسانه (image/video) الزامی است.' });
       return;
     }
     if (!getCarFull(String(vin))) {
       res.status(404).json({ error: 'خودرو با این شماره شاسی یافت نشد.' });
+      return;
+    }
+
+    // Image sent as base64 by the bot: store it in site upload storage.
+    if (kind === 'image' && data && mimeType) {
+      const extByMime: Record<string, string> = {
+        'image/jpeg': 'jpg',
+        'image/png': 'png',
+        'image/webp': 'webp',
+      };
+      const ext = extByMime[String(mimeType)];
+      if (!ext) {
+        res.status(400).json({ error: 'نوع تصویر معتبر نیست (JPG، PNG یا WebP).' });
+        return;
+      }
+      const buffer = Buffer.from(String(data), 'base64');
+      if (buffer.length === 0 || buffer.length > 5 * 1024 * 1024) {
+        res.status(400).json({ error: 'حجم تصویر معتبر نیست (حداکثر ۵ مگابایت).' });
+        return;
+      }
+      const filename = `${randomUUID()}.${ext}`;
+      fs.writeFileSync(path.join(UPLOADS_DIR, filename), buffer);
+      const publicUrl = `/api/public/media/${filename}`;
+      const id = newId('media');
+      withTransaction(() => {
+        db.prepare('INSERT INTO car_media (id, vin, kind, url, uploaded_by, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(
+          id,
+          String(vin),
+          'image',
+          publicUrl,
+          'ربات سامانه',
+          now()
+        );
+        writeAudit('ربات سامانه', 'ارسال عکس', 'car', String(vin));
+      });
+      res.status(201).json({ ok: true, id, url: publicUrl });
+      return;
+    }
+
+    if (!url) {
+      res.status(400).json({ error: 'آدرس فایل یا محتوای base64 الزامی است.' });
       return;
     }
     // Videos are stored for the bot only and are never returned by site APIs.
