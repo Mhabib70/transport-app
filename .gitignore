@@ -15,3 +15,7 @@ bun.lock
 
 # Bale bot private media storage (runtime user uploads)
 bale-bot/storage/
+
+# Local deployment artifacts
+.zcode-site/
+.zcode-site.json
