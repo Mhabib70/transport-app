@@ -256,6 +256,19 @@ export function createTransportRouter(): express.Router {
   // ------------------------------------------------------------------
   // Bot API (owner forms + media sync)
   // ------------------------------------------------------------------
+  // Health probe for the embedded bot child process (same token guard as the
+  // other bot endpoints). The bot serves {ok,mode} on its loopback health port.
+  router.get('/bot/status', requireBotToken, async (req, res) => {
+    const port = process.env.BOT_HEALTH_PORT || '3001';
+    try {
+      const health = await fetch(`http://127.0.0.1:${port}/health`, { signal: AbortSignal.timeout(3000) });
+      if (!health.ok) throw new Error(`health status ${health.status}`);
+      res.json({ ok: true, bot: await health.json() });
+    } catch {
+      res.status(503).json({ ok: false, bot: null });
+    }
+  });
+
   router.post('/bot/validate-vin', requireBotToken, (req, res) => {
     const vin = String(req.body?.vin ?? '').trim();
     if (!vin) {
@@ -422,7 +435,7 @@ export function createTransportRouter(): express.Router {
     }
     const ship = db.prepare('SELECT id FROM ships WHERE id = ?').get(String(shipId));
     if (!ship) {
-      res.status(404).json({ error: 'کشتی یافت نشد.' });
+      res.status(404).json({ error: 'اظهار یافت نشد.' });
       return;
     }
     const id = newId('decl');
