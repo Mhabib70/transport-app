@@ -1,0 +1,21 @@
+# Render Blueprint — deploy this bot straight from the GitHub repo.
+# 1. Push this repo to GitHub (done).
+# 2. On Render: New → Blueprint → connect this repository.
+# 3. Fill in the three env vars below in the Render dashboard (never commit them).
+services:
+  - type: web
+    name: bale-transport-bot
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: BOT_MODE
+        value: webhook
+      - key: BALE_BOT_TOKEN
+        sync: false
+      - key: BOT_API_TOKEN
+        sync: false
+      - key: APP_URL
+        sync: false
+    healthCheckPath: /health

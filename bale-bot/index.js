@@ -22,6 +22,11 @@ async function runPolling() {
 
 async function runWebhook() {
   const server = http.createServer(async (req, res) => {
+    if (req.method === 'GET' && (req.url === '/health' || req.url.startsWith(config.webhookPath))) {
+      res.writeHead(200);
+      res.end('ok');
+      return;
+    }
     if (req.method !== 'POST' || !req.url.startsWith(config.webhookPath)) {
       res.writeHead(404);
       res.end();
@@ -43,8 +48,10 @@ async function runWebhook() {
   server.listen(config.port, () => {
     console.log(`Webhook server listening on port ${config.port}${config.webhookPath}`);
   });
-  if (config.token && process.env.WEBHOOK_URL) {
-    await baleApi.setWebhook(`${process.env.WEBHOOK_URL}${config.webhookPath}`);
+  // Render injects RENDER_EXTERNAL_URL automatically; WEBHOOK_URL works anywhere else.
+  const publicUrl = process.env.WEBHOOK_URL || process.env.RENDER_EXTERNAL_URL;
+  if (config.token && publicUrl) {
+    await baleApi.setWebhook(`${publicUrl}${config.webhookPath}`);
     console.log('Webhook registered with Bale.');
   }
 }
