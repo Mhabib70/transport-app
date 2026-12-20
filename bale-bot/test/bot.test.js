@@ -107,6 +107,11 @@ test('owner form flow completes and submits to the site', async () => {
   assert.match(lastMessage().text, /موبایل/);
   await globalThis.handleUpdate({ message: { chat: { id: 2 }, text: '09121234567' } });
   assert.match(lastMessage().text, /تأیید کنید/);
+  // Sensitive values must be masked in the confirmation preview (bale-bot spec §6).
+  assert.ok(!lastMessage().text.includes('0012345678'), 'full national id must not be echoed');
+  assert.ok(!lastMessage().text.includes('09121234567'), 'full mobile must not be echoed');
+  assert.match(lastMessage().text, /5678/, 'masked national id keeps last 4 digits');
+  assert.match(lastMessage().text, /0912\*\*\*4567/, 'mobile is partially masked');
 
   await globalThis.handleUpdate({ callback_query: { id: 'cb2', message: { chat: { id: 2 } }, data: 'form_submit' } });
   const formCall = siteCalls.find((c) => c.path === '/api/bot/owner-form');
@@ -122,8 +127,26 @@ test('owner form flow completes and submits to the site', async () => {
 
 test('unknown VIN is rejected with a Persian error', async () => {
   await globalThis.handleUpdate({ callback_query: { id: 'cb3', message: { chat: { id: 3 } }, data: 'form_start' } });
-  await globalThis.handleUpdate({ message: { chat: { id: 3 }, text: 'UNKNOWN-VIN' } });
+  await globalThis.handleUpdate({ message: { chat: { id: 3 }, text: 'ZZZ8ZZZ0NC123999' } });
   assert.match(lastMessage().text, /یافت نشد/);
+});
+
+test('malformed VIN is rejected before calling the site', async () => {
+  const callsBefore = siteCalls.filter((c) => c.path === '/api/bot/validate-vin').length;
+  await globalThis.handleUpdate({ callback_query: { id: 'cb3b', message: { chat: { id: 31 } }, data: 'form_start' } });
+  await globalThis.handleUpdate({ message: { chat: { id: 31 }, text: 'abc' } });
+  assert.match(lastMessage().text, /فرمت شماره شاسی/);
+  const callsAfter = siteCalls.filter((c) => c.path === '/api/bot/validate-vin').length;
+  assert.equal(callsAfter, callsBefore, 'invalid VIN must not reach the site API');
+});
+
+test('message flood per chat is rate limited', async () => {
+  const chatId = 32;
+  for (let i = 0; i < 21; i += 1) {
+    await globalThis.handleUpdate({ message: { chat: { id: chatId }, text: `/start ${i}` } });
+  }
+  const floodMessage = sentMessages.filter((m) => m.chat_id === chatId).pop();
+  assert.match(floodMessage.text, /بیش از حد مجاز/);
 });
 
 test('tracking returns the public BoL link', async () => {
@@ -147,16 +170,20 @@ test('photo media flow uploads the image to the site', async () => {
   assert.ok(mediaCall.data.length > 0, 'base64 image data should be sent');
 });
 
-test('video media flow stays in the bot and never calls the site', async () => {
-  const callsBefore = siteCalls.filter((c) => c.path === '/api/bot/media').length;
+test('video stays in bot storage; only a metadata record reaches the site', async () => {
+  const imageCallsBefore = siteCalls.filter((c) => c.path === '/api/bot/media' && c.kind === 'image').length;
   await globalThis.handleUpdate({ callback_query: { id: 'cb7', message: { chat: { id: 6 } }, data: 'media_start' } });
   await globalThis.handleUpdate({ callback_query: { id: 'cb8', message: { chat: { id: 6 } }, data: 'media_type:video_unload' } });
   await globalThis.handleUpdate({ message: { chat: { id: 6 }, text: 'VT2BW07X0NC123001' } });
   await globalThis.handleUpdate({
     message: { chat: { id: 6 }, video: { file_id: 'video-file' } },
   });
-  const mediaCallsAfter = siteCalls.filter((c) => c.path === '/api/bot/media').length;
-  assert.equal(mediaCallsAfter, callsBefore, 'videos must not be uploaded to the site');
+  const videoCalls = siteCalls.filter((c) => c.path === '/api/bot/media' && c.kind === 'video');
+  assert.equal(videoCalls.length, 1, 'video metadata should be registered on the site');
+  assert.ok(!videoCalls[0].data, 'video binary must never be uploaded to the site');
+  assert.match(videoCalls[0].url, /^bot-storage:\/\//, 'only a private storage reference is sent');
+  const imageCallsAfter = siteCalls.filter((c) => c.path === '/api/bot/media' && c.kind === 'image').length;
+  assert.equal(imageCallsAfter, imageCallsBefore, 'no image upload happens for a video');
   assert.ok(
     sentMessages.some((m) => m.chat_id === 6 && /به‌صورت خصوصی در ربات ذخیره شد/.test(m.text)),
     'should confirm the video was stored privately in the bot'

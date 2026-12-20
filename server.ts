@@ -16,6 +16,8 @@ async function startServer() {
   app.set('trust proxy', 1);
   // Larger body parser scoped strictly to document binary uploads (max ~5MB binary => ~7MB JSON)
   app.use('/api/admin/orders/:id/documents', express.json({ limit: '8mb' }));
+  // Bot image uploads arrive base64-encoded inside JSON (~5MB binary => ~7MB JSON)
+  app.use('/api/bot/media', express.json({ limit: '8mb' }));
   app.use(express.json({ limit: '1mb' }));
 
   // Mount REST API

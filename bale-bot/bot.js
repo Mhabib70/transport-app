@@ -6,6 +6,40 @@ import { siteApi } from './siteApi.js';
 
 const sessions = new Map();
 
+// Simple per-chat flood protection: max 20 user messages per minute.
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const RATE_LIMIT_MAX = 20;
+const messageTimestamps = new Map();
+
+function isRateLimited(chatId) {
+  const now = Date.now();
+  const windowStart = now - RATE_LIMIT_WINDOW_MS;
+  const timestamps = (messageTimestamps.get(chatId) ?? []).filter((ts) => ts > windowStart);
+  if (timestamps.length >= RATE_LIMIT_MAX) {
+    messageTimestamps.set(chatId, timestamps);
+    return true;
+  }
+  timestamps.push(now);
+  messageTimestamps.set(chatId, timestamps);
+  return false;
+}
+
+// Sensitive values must never be echoed back in full (bale-bot spec §6).
+function maskNationalId(value) {
+  const digits = String(value ?? '');
+  if (digits.length < 4) return '****';
+  return `******${digits.slice(-4)}`;
+}
+
+function maskMobile(value) {
+  const digits = String(value ?? '');
+  if (digits.length < 7) return '****';
+  return `${digits.slice(0, 4)}***${digits.slice(-4)}`;
+}
+
+// VIN: 8-17 chars, Latin capitals/digits, without I/O/Q per the VIN standard.
+const VIN_PATTERN = /^[A-HJ-NPR-Z0-9]{8,17}$/;
+
 const MAIN_MENU = {
   inline_keyboard: [
     [{ text: '📋 فرم ترخیص مالک', callback_data: 'form_start' }],
@@ -45,8 +79,16 @@ async function askVin(chatId, step, data, prompt) {
 }
 
 async function validateVinOrReply(chatId, vin) {
+  const normalized = String(vin ?? '').trim().toUpperCase();
+  if (!VIN_PATTERN.test(normalized)) {
+    await baleApi.sendMessage(
+      chatId,
+      'فرمت شماره شاسی معتبر نیست. شاسی باید ۸ تا ۱۷ کاراکتر و شامل حروف و اعداد لاتین باشد. لطفاً دوباره ارسال کنید:'
+    );
+    return null;
+  }
   try {
-    const res = await siteApi.validateVin(vin);
+    const res = await siteApi.validateVin(normalized);
     if (!res.exists) {
       await baleApi.sendMessage(chatId, 'خودرویی با این شماره شاسی در سامانه یافت نشد. لطفاً عدد را بررسی و دوباره ارسال کنید.');
       return null;
@@ -90,7 +132,7 @@ async function handleOwnerFormStep(chatId, state, text) {
     setState(chatId, 'form_confirm', form);
     await baleApi.sendMessage(
       chatId,
-      `لطفاً اطلاعات را تأیید کنید:\n\nنام: ${form.firstName} ${form.lastName}\nکد ملی: ${form.nationalId}\nموبایل: ${form.mobile}\nخودرو: ${form.vehicleType}`,
+      `لطفاً اطلاعات را تأیید کنید:\n\nنام: ${form.firstName} ${form.lastName}\nکد ملی: ${maskNationalId(form.nationalId)}\nموبایل: ${maskMobile(form.mobile)}\nخودرو: ${form.vehicleType}`,
       {
         reply_markup: {
           inline_keyboard: [[
@@ -191,11 +233,23 @@ async function handleMediaFile(chatId, state, message) {
       const result = await siteApi.uploadImage(vin, buffer.toString('base64'), mimeType);
       await baleApi.sendMessage(chatId, `عکس «${media.label}» با موفقیت به خودرو ${vin} متصل و در سایت نمایش داده شد. ✅\n${result.url || ''}`);
     } else {
-      // Videos stay in the bot's private storage and are never published to the site.
+      // Videos stay in the bot's private storage and are never published to the site;
+      // only a metadata record is registered so the admin panel can see it exists.
       fs.mkdirSync(path.join(config.storageDir, 'videos'), { recursive: true });
       const fileName = `${Date.now()}-${vin}.mp4`;
       fs.writeFileSync(path.join(config.storageDir, 'videos', fileName), buffer);
-      await baleApi.sendMessage(chatId, `ویدیو «${media.label}» دریافت و به‌صورت خصوصی در ربات ذخیره شد. 🛡️`);
+      let registered = true;
+      try {
+        await siteApi.registerVideo(vin, `bot-storage://videos/${fileName}`);
+      } catch (err) {
+        registered = false;
+        console.error('Video metadata registration failed:', err.message);
+      }
+      await baleApi.sendMessage(
+        chatId,
+        `ویدیو «${media.label}» دریافت و به‌صورت خصوصی در ربات ذخیره شد. 🛡️` +
+          (registered ? '' : '\n(ثبت اطلاعات ویدیو در سامانه با خطا مواجه شد؛ فایل در ربات محفوظ است.)')
+      );
     }
   } catch (err) {
     await baleApi.sendMessage(chatId, `خطا در پردازش فایل: ${err.message}. لطفاً دوباره تلاش کنید.`);
@@ -251,6 +305,12 @@ export async function handleUpdate(update) {
     const message = update.message;
     if (!message?.chat?.id) return;
     const chatId = message.chat.id;
+
+    if (isRateLimited(chatId)) {
+      await baleApi.sendMessage(chatId, 'تعداد پیام‌های شما بیش از حد مجاز است. لطفاً یک دقیقه دیگر دوباره تلاش کنید.');
+      return;
+    }
+
     const state = getState(chatId);
 
     const text = (message.text || '').trim();

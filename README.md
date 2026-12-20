@@ -215,12 +215,27 @@ NODE_ENV=production npm start
 npm run lint
 ```
 
+#### End-to-End Test (7-stage transport workflow)
+
+```bash
+npm run test:e2e
+```
+
+Builds the production bundle, boots the real server against an isolated
+temporary data directory, and drives the whole vehicle workflow through
+the HTTP API:
+Dubai registration + bill of lading token → Lenghe loading → transit →
+Anzali unloading → owner form via the bot API → switch/owner-presence
+conditions → final delivery, plus RBAC, user-code lifecycle (deactivate,
+role change, password reset) and public BoL field filtering.
+
 #### Environment Variables (`.env`)
 
 | Variable | Required | Description |
 | :--- | :---: | :--- |
 | `PORT` | No | Server HTTP port (defaults to `3000`) |
-| `ADMIN_ACCESS_CODE` | No | Optional static server-side passcode for staff/admin login. Leave empty to set the admin password via the first-run UI modal. |
+| `ADMIN_ACCESS_CODE` | No | Optional master passcode for the main `admin` account only. Other staff codes always sign in with their own password. Leave empty to set the admin password via the first-run UI modal. |
+| `BOT_API_TOKEN` | Yes (for bot) | Shared secret for all `/api/bot/*` endpoints; the Bale bot sends it as `x-bot-token`. Bot endpoints reject requests without it. |
 | `APP_URL` | No | Public deployment URL if hosted behind a reverse proxy |
 | `GEMINI_API_KEY` | No | Reserved for optional future AI integrations |
 

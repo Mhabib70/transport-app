@@ -1,7 +1,7 @@
 export const config = {
   token: process.env.BALE_BOT_TOKEN || '',
-  apiBase: (process.env.BALE_API_BASE || 'https://bale.ai/api').replace(/\/$/, ''),
-  fileBase: (process.env.BALE_FILE_BASE || 'https://bale.ai').replace(/\/$/, ''),
+  apiBase: (process.env.BALE_API_BASE || 'https://tapi.bale.ai').replace(/\/$/, ''),
+  fileBase: (process.env.BALE_FILE_BASE || 'https://tapi.bale.ai').replace(/\/$/, ''),
   appUrl: (process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, ''),
   botApiToken: process.env.BOT_API_TOKEN || '',
   storageDir: process.env.BOT_STORAGE_DIR || './storage',
