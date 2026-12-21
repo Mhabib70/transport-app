@@ -269,6 +269,33 @@ export function createTransportRouter(): express.Router {
     }
   });
 
+  // Session-guarded bot connection status for the admin panel (Settings → Bale tab).
+  // Probes the embedded bot child over loopback and reports linkage metadata.
+  router.get('/admin/bot/status', requireAuth, requireRoles(...STAFF_ROLES), async (_req: AuthedRequest, res) => {
+    const port = process.env.BOT_HEALTH_PORT || '3001';
+    const configured = Boolean(process.env.BALE_BOT_TOKEN?.trim());
+    const embedEnabled = process.env.BOT_EMBED !== 'false';
+    let health: { ok?: boolean; mode?: string } | null = null;
+    try {
+      const probe = await fetch(`http://127.0.0.1:${port}/health`, { signal: AbortSignal.timeout(2500) });
+      if (probe.ok) health = (await probe.json()) as { ok?: boolean; mode?: string };
+    } catch {
+      health = null;
+    }
+    const connectedRow = db
+      .prepare('SELECT COUNT(*) AS cnt FROM users WHERE bale_connected = 1')
+      .get() as { cnt: number };
+    res.json({
+      configured,
+      embedEnabled,
+      mode: process.env.BOT_MODE || 'polling',
+      appUrl: process.env.APP_URL || null,
+      health,
+      running: Boolean(health?.ok),
+      baleConnectedUsers: connectedRow.cnt,
+    });
+  });
+
   router.post('/bot/validate-vin', requireBotToken, (req, res) => {
     const vin = String(req.body?.vin ?? '').trim();
     if (!vin) {
