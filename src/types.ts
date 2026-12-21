@@ -176,6 +176,10 @@ export interface SystemSettings {
   eplAutoSync: boolean;
   baleBotConnected: boolean;
   smsCountSent: number;
+  siteName: string;
+  defaultLanguage: 'fa' | 'en' | 'ar';
+  supportPhone: string;
+  supportEmail: string;
 }
 
 export interface AuditActivity {
