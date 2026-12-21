@@ -31,6 +31,10 @@ const DEFAULT_SETTINGS: SystemSettings = {
   eplAutoSync: true,
   baleBotConnected: true,
   smsCountSent: 0,
+  siteName: 'سامانه رهگیری واردات خودرو',
+  defaultLanguage: 'fa',
+  supportPhone: '۰۹۱۲۰۰۰۰۱۰۱',
+  supportEmail: 'admin@import.ir',
 };
 
 const EMPTY_STATS: AdminDashboardStats = {
