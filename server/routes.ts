@@ -10,7 +10,7 @@ import {
   STAGE_TITLES,
   toPersianDigits,
 } from '../src/shared/persian.ts';
-import type { AuthUser, CustomsStatus, UserRole } from '../src/types.ts';
+import type { AuthUser, CustomsStatus, SystemSettings, UserRole } from '../src/types.ts';
 import {
   db,
   filterOrdersByPersianDateRange,
@@ -1609,10 +1609,21 @@ export function createApiRouter(): express.Router {
       typeof req.body?.smsTemplate === 'string' ? req.body.smsTemplate : current.smsTemplate;
     const eplAutoSync =
       typeof req.body?.eplAutoSync === 'boolean' ? (req.body.eplAutoSync ? 1 : 0) : current.eplAutoSync ? 1 : 0;
+    const siteName =
+      typeof req.body?.siteName === 'string' && req.body.siteName.trim()
+        ? req.body.siteName.trim().slice(0, 80)
+        : current.siteName;
+    const defaultLanguage: SystemSettings['defaultLanguage'] = ['fa', 'en', 'ar'].includes(req.body?.defaultLanguage)
+      ? req.body.defaultLanguage
+      : current.defaultLanguage;
+    const supportPhone =
+      typeof req.body?.supportPhone === 'string' ? req.body.supportPhone.trim().slice(0, 40) : current.supportPhone;
+    const supportEmail =
+      typeof req.body?.supportEmail === 'string' ? req.body.supportEmail.trim().slice(0, 80) : current.supportEmail;
 
     db.prepare(
-      `UPDATE settings SET customs_template = ?, bale_template = ?, sms_template = ?, epl_auto_sync = ? WHERE id = 1`
-    ).run(customsTemplate, baleTemplate, smsTemplate, eplAutoSync);
+      `UPDATE settings SET customs_template = ?, bale_template = ?, sms_template = ?, epl_auto_sync = ?, site_name = ?, default_language = ?, support_phone = ?, support_email = ? WHERE id = 1`
+    ).run(customsTemplate, baleTemplate, smsTemplate, eplAutoSync, siteName, defaultLanguage, supportPhone, supportEmail);
 
     res.json({ settings: getSettings() });
   });
