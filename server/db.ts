@@ -173,7 +173,11 @@ db.exec(`
     sms_template TEXT NOT NULL,
     epl_auto_sync INTEGER NOT NULL DEFAULT 1,
     bale_bot_connected INTEGER NOT NULL DEFAULT 1,
-    sms_count_sent INTEGER NOT NULL DEFAULT 1240
+    sms_count_sent INTEGER NOT NULL DEFAULT 1240,
+    site_name TEXT NOT NULL DEFAULT 'سامانه رهگیری واردات خودرو',
+    default_language TEXT NOT NULL DEFAULT 'fa',
+    support_phone TEXT NOT NULL DEFAULT '۰۹۱۲۰۰۰۰۱۰۱',
+    support_email TEXT NOT NULL DEFAULT 'admin@import.ir'
   );
 
   CREATE TABLE IF NOT EXISTS audit_activities (
@@ -336,6 +340,22 @@ function migrateSchemaColumns(): void {
   const orderColNames = new Set(orderCols.map((c) => c.name));
   if (!orderColNames.has('vehicle_specs_json')) {
     db.exec(`ALTER TABLE orders ADD COLUMN vehicle_specs_json TEXT;`);
+  }
+
+  // System settings: general identity + support defaults (site-wide)
+  const settingsCols = db.prepare(`PRAGMA table_info(settings)`).all() as unknown as { name: string }[];
+  const settingsColNames = new Set(settingsCols.map((c) => c.name));
+  if (!settingsColNames.has('site_name')) {
+    db.exec(`ALTER TABLE settings ADD COLUMN site_name TEXT NOT NULL DEFAULT 'سامانه رهگیری واردات خودرو';`);
+  }
+  if (!settingsColNames.has('default_language')) {
+    db.exec(`ALTER TABLE settings ADD COLUMN default_language TEXT NOT NULL DEFAULT 'fa';`);
+  }
+  if (!settingsColNames.has('support_phone')) {
+    db.exec(`ALTER TABLE settings ADD COLUMN support_phone TEXT NOT NULL DEFAULT '۰۹۱۲۰۰۰۰۱۰۱';`);
+  }
+  if (!settingsColNames.has('support_email')) {
+    db.exec(`ALTER TABLE settings ADD COLUMN support_email TEXT NOT NULL DEFAULT 'admin@import.ir';`);
   }
 }
 
@@ -1153,7 +1173,7 @@ export function syncUserOrderCount(email: string): void {
 
 export function getSettings(): SystemSettings {
   const row = db
-    .prepare('SELECT customs_template, bale_template, sms_template, epl_auto_sync, bale_bot_connected, sms_count_sent FROM settings WHERE id = 1')
+    .prepare('SELECT customs_template, bale_template, sms_template, epl_auto_sync, bale_bot_connected, sms_count_sent, site_name, default_language, support_phone, support_email FROM settings WHERE id = 1')
     .get() as unknown as {
     customs_template: string;
     bale_template: string;
@@ -1161,6 +1181,10 @@ export function getSettings(): SystemSettings {
     epl_auto_sync: number;
     bale_bot_connected: number;
     sms_count_sent: number;
+    site_name: string;
+    default_language: string;
+    support_phone: string;
+    support_email: string;
   };
   return {
     customsTemplate: row.customs_template,
@@ -1169,6 +1193,12 @@ export function getSettings(): SystemSettings {
     eplAutoSync: Boolean(row.epl_auto_sync),
     baleBotConnected: Boolean(row.bale_bot_connected),
     smsCountSent: row.sms_count_sent,
+    siteName: row.site_name,
+    defaultLanguage: (['fa', 'en', 'ar'].includes(row.default_language)
+      ? row.default_language
+      : 'fa') as SystemSettings['defaultLanguage'],
+    supportPhone: row.support_phone,
+    supportEmail: row.support_email,
   };
 }
 
