@@ -257,6 +257,19 @@ const authRateLimiter = createRateLimiter({
   message: 'تعداد تلاش‌ها بیش از حد مجاز است. لطفاً چند دقیقه دیگر مجدداً تلاش کنید.',
 });
 
+function isProduction(): boolean {
+  return process.env.NODE_ENV === 'production';
+}
+
+// Demo sign-in helpers exist for local evaluation only. In production they
+// stay disabled unless DEMO_MODE=true is explicitly set.
+function isDemoModeEnabled(): boolean {
+  const flag = process.env.DEMO_MODE?.trim().toLowerCase();
+  if (flag === 'true') return true;
+  if (flag === 'false') return false;
+  return !isProduction();
+}
+
 export function createApiRouter(): express.Router {
   const router = express.Router();
 
@@ -280,11 +293,19 @@ export function createApiRouter(): express.Router {
 
   // Non-secret list of customer test accounts for quick testing on login screen
   router.get('/auth/demo-accounts', (_req, res) => {
+    if (!isDemoModeEnabled()) {
+      res.status(403).json({ error: 'این endpoint در حالت production غیرفعال است.' });
+      return;
+    }
     res.json({ accounts: listDemoCustomerAccounts() });
   });
 
   // Preview demo customer sign-in (customer role only — never grants staff/admin privileges)
   router.post('/auth/demo-customer', (req, res) => {
+    if (!isDemoModeEnabled()) {
+      res.status(403).json({ error: 'این endpoint در حالت production غیرفعال است.' });
+      return;
+    }
     const requestedEmail =
       typeof req.body?.email === 'string' && req.body.email.trim()
         ? req.body.email.trim().toLowerCase()
@@ -412,6 +433,12 @@ export function createApiRouter(): express.Router {
         return;
       }
     } else if (!admin.password_hash) {
+      if (isProduction()) {
+        res.status(403).json({
+          error: 'تنظیم اولیه رمز مدیر در production غیرفعال است. متغیر ADMIN_ACCESS_CODE را تنظیم و سرور را راه‌اندازی مجدد کنید.',
+        });
+        return;
+      }
       const hash = hashPassword(password);
       const result = db
         .prepare('UPDATE users SET password_hash = ? WHERE id = ? AND password_hash IS NULL')
