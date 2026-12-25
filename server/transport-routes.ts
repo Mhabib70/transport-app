@@ -215,6 +215,14 @@ function requireBotToken(req: Request, res: Response, next: NextFunction): void 
       res.status(401).json({ error: 'توکن ربات نامعتبر است.' });
       return;
     }
+    next();
+    return;
+  }
+  // Without a shared token the bot API is open demo mode; never allow that in
+  // production because these endpoints write owner forms and media.
+  if (process.env.NODE_ENV === 'production') {
+    res.status(503).json({ error: 'API ربات در production نیازمند تنظیم BOT_API_TOKEN است.' });
+    return;
   }
   next();
 }

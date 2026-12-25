@@ -8,6 +8,8 @@ export const config = {
   mode: process.env.BOT_MODE || 'polling',
   webhookPath: process.env.WEBHOOK_PATH || '/bale-webhook',
   port: Number(process.env.PORT || 3001),
+  // In-progress conversations expire after this much inactivity.
+  sessionTtlMs: Number(process.env.BOT_SESSION_TTL_MS || 30 * 60 * 1000),
 };
 
 export function assertConfig() {
