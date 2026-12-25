@@ -1,13 +1,35 @@
 import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
 import { assertConfig, config } from './config.js';
 import { baleApi } from './baleApi.js';
 import { handleUpdate } from './bot.js';
 
-function healthServer() {
+const log = (...args) => console.log(new Date().toISOString(), ...args);
+const logError = (...args) => console.error(new Date().toISOString(), ...args);
+
+// Last confirmed update id, persisted so a restart never replays old updates.
+const offsetFile = () => path.join(config.storageDir, 'polling-offset');
+
+function readOffset() {
+  try {
+    const value = Number(fs.readFileSync(offsetFile(), 'utf8').trim());
+    return Number.isInteger(value) && value >= 0 ? value : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function writeOffset(offset) {
+  fs.mkdirSync(config.storageDir, { recursive: true });
+  fs.writeFileSync(offsetFile(), String(offset));
+}
+
+function healthServer(mode) {
   return http.createServer((req, res) => {
     if (req.method === 'GET' && req.url === '/health') {
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ ok: true, mode: config.mode }));
+      res.end(JSON.stringify({ ok: true, mode }));
       return;
     }
     res.writeHead(404);
@@ -15,23 +37,47 @@ function healthServer() {
   });
 }
 
+let stopping = false;
+const servers = new Set();
+
+function listen(server) {
+  servers.add(server);
+  server.listen(config.port, () => {
+    log(`HTTP server listening on port ${config.port}`);
+  });
+}
+
+async function shutdown(signal) {
+  if (stopping) return;
+  stopping = true;
+  log(`Received ${signal}; shutting down gracefully.`);
+  for (const server of servers) {
+    await new Promise((resolve) => server.close(resolve));
+  }
+  process.exit(0);
+}
+
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
+
 async function runPolling() {
-  console.log('Bot started in polling mode.');
+  log('Bot started in polling mode.');
   // Polling has no inbound webhook endpoint, but a health endpoint is still
   // required so hosts (Render, systemd, Docker) can probe the process.
-  healthServer().listen(config.port, () => {
-    console.log(`Health endpoint listening on port ${config.port}/health`);
-  });
-  let offset = 0;
-  for (;;) {
+  listen(healthServer('polling'));
+  let offset = readOffset();
+  if (offset > 0) log(`Resumed polling from persisted offset ${offset}.`);
+  while (!stopping) {
     try {
       const updates = await baleApi.getUpdates(offset);
       for (const update of updates) {
         offset = update.update_id + 1;
         await handleUpdate(update);
       }
+      if (updates.length > 0) writeOffset(offset);
     } catch (err) {
-      console.error('Polling error:', err.message);
+      if (stopping) break;
+      logError('Polling error:', err.message);
       await new Promise((resolve) => setTimeout(resolve, 5000));
     }
   }
@@ -62,26 +108,29 @@ async function runWebhook() {
       res.end('ok');
       await handleUpdate(update);
     } catch (err) {
-      console.error('Webhook error:', err.message);
+      logError('Webhook error:', err.message);
       res.writeHead(500);
       res.end();
     }
   });
-  server.listen(config.port, () => {
-    console.log(`Webhook server listening on port ${config.port}${config.webhookPath}`);
-  });
+  listen(server);
+  // Bale only delivers webhooks to HTTPS ports 443 and 88 (docs.bale.ai).
   // Render injects RENDER_EXTERNAL_URL automatically; WEBHOOK_URL works anywhere else.
   const publicUrl = process.env.WEBHOOK_URL || process.env.RENDER_EXTERNAL_URL;
   if (config.token && publicUrl) {
     await baleApi.setWebhook(`${publicUrl}${config.webhookPath}`);
-    console.log('Webhook registered with Bale.');
+    log('Webhook registered with Bale.');
+    const info = await baleApi.getWebhookInfo().catch(() => null);
+    if (info) log(`Webhook info: ${JSON.stringify(info)}`);
+  } else {
+    logError('Webhook mode needs WEBHOOK_URL (or RENDER_EXTERNAL_URL) to register with Bale.');
   }
 }
 
 async function main() {
   assertConfig();
   const me = await baleApi.getMe();
-  console.log(`Logged in as @${me.username || me.first_name || 'bot'}`);
+  log(`Logged in as @${me.username || me.first_name || 'bot'}`);
   if (config.mode === 'webhook') {
     await runWebhook();
   } else {
@@ -91,6 +140,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error('Fatal:', err.message);
+  logError('Fatal:', err.message);
   process.exit(1);
 });

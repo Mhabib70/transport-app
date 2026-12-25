@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
 import { after, before, test } from 'node:test';
 
 // Mock Bale + site servers; the bot talks to them through its env config.
@@ -77,9 +80,12 @@ before(async () => {
   process.env.BALE_FILE_BASE = baseUrl;
   process.env.APP_URL = baseUrl;
   process.env.BOT_API_TOKEN = 'test-shared-secret';
+  // Isolate sessions, videos and the polling offset from the repository.
+  process.env.BOT_STORAGE_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'bale-bot-test-'));
 
   const { handleUpdate } = await import('../bot.js');
   globalThis.handleUpdate = handleUpdate;
+  globalThis.sessionStore = await import('../sessionStore.js');
 });
 
 after(() => mockServer.close());
@@ -188,4 +194,63 @@ test('video stays in bot storage; only a metadata record reaches the site', asyn
     sentMessages.some((m) => m.chat_id === 6 && /به‌صورت خصوصی در ربات ذخیره شد/.test(m.text)),
     'should confirm the video was stored privately in the bot'
   );
+});
+
+test('main menu uses Bale Markdown bold formatting', async () => {
+  await globalThis.handleUpdate({ message: { chat: { id: 7 }, text: '/start' } });
+  assert.ok(lastMessage().text.includes('**'), 'menu title should be bold Markdown');
+});
+
+test('/help lists the available commands', async () => {
+  await globalThis.handleUpdate({ message: { chat: { id: 8 }, text: '/help' } });
+  assert.match(lastMessage().text, /راهنما/);
+  assert.ok(lastMessage().text.includes('/cancel'), 'help should document /cancel');
+});
+
+test('form prompts offer a cancel button and /cancel resets progress', async () => {
+  await globalThis.handleUpdate({ callback_query: { id: 'cb9', message: { chat: { id: 9 } }, data: 'form_start' } });
+  const buttons = lastMessage().reply_markup.inline_keyboard.flat();
+  assert.ok(buttons.some((b) => b.callback_data === 'cancel'), 'VIN prompt should have a cancel button');
+
+  await globalThis.handleUpdate({ message: { chat: { id: 9 }, text: 'VT2BW07X0NC123001' } });
+  await globalThis.handleUpdate({ message: { chat: { id: 9 }, text: '/cancel' } });
+  assert.match(lastMessage().text, /خوش آمدید/, 'cancel should return to the main menu');
+
+  // Progress was cleared: a plain text message now lands on the main menu,
+  // not on the old first-name step.
+  await globalThis.handleUpdate({ message: { chat: { id: 9 }, text: 'علی' } });
+  assert.match(lastMessage().text, /خوش آمدید/);
+});
+
+test('invalid names are rejected with a Persian error', async () => {
+  await globalThis.handleUpdate({ callback_query: { id: 'cb10', message: { chat: { id: 10 } }, data: 'form_start' } });
+  await globalThis.handleUpdate({ message: { chat: { id: 10 }, text: 'VT2BW07X0NC123001' } });
+  await globalThis.handleUpdate({ message: { chat: { id: 10 }, text: '12345' } });
+  assert.match(lastMessage().text, /نام معتبر نیست/);
+  await globalThis.handleUpdate({ message: { chat: { id: 10 }, text: 'علی' } });
+  assert.match(lastMessage().text, /نام خانوادگی/);
+});
+
+test('invalid mobile is rejected and +98 numbers are normalized', async () => {
+  const chatId = 11;
+  await globalThis.handleUpdate({ callback_query: { id: 'cb11', message: { chat: { id: chatId } }, data: 'form_start' } });
+  await globalThis.handleUpdate({ message: { chat: { id: chatId }, text: 'VT2BW07X0NC123001' } });
+  await globalThis.handleUpdate({ message: { chat: { id: chatId }, text: 'علی' } });
+  await globalThis.handleUpdate({ message: { chat: { id: chatId }, text: 'محمدی' } });
+  await globalThis.handleUpdate({ message: { chat: { id: chatId }, text: '0012345678' } });
+  await globalThis.handleUpdate({ message: { chat: { id: chatId }, text: '123' } });
+  assert.match(lastMessage().text, /موبایل معتبر نیست/);
+
+  await globalThis.handleUpdate({ message: { chat: { id: chatId }, text: '+989121234567' } });
+  assert.match(lastMessage().text, /تأیید کنید/);
+  assert.ok(lastMessage().text.includes('0912***4567'), 'normalized mobile should be masked in preview');
+});
+
+test('session store persists, reads and clears conversations', () => {
+  const store = globalThis.sessionStore;
+  store.saveSession(999, 'form_vin', { probe: true });
+  assert.equal(store.getSession(999).step, 'form_vin');
+  assert.equal(store.getSession(999).data.probe, true);
+  store.clearSession(999);
+  assert.equal(store.getSession(999), null);
 });
